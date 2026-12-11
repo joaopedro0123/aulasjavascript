@@ -1,0 +1,16 @@
+{
+  "name": "linha-vermelha",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jogo de tiro tático 5v5 em 3D (resgate de refém) feito com Three.js",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=dist/game.js",
+    "dev": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=dist/game.js --sourcemap --watch"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

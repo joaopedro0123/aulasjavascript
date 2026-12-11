@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linha Vermelha — Resgate Tático 5v5</title>
+<meta name="claude:search" content="Jogo de tiro tático em primeira pessoa e 3D, 5 contra 5, no estilo de resgate de refém: um time ataca um armazém e o outro defende. O jogador escolhe entre 10 operadores com habilidades únicas, usa armas reais e pode pausar o tempo no Modo Comando para dar ordens ao esquadrão. Cena noturna com chuva, luzes de viatura, fumaça e paredes destrutíveis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: frio, militar, contido — rádio tático numa noite de chuva.
+IDEA: o visor de um operador e a prancheta de planejamento de uma equipe de intervenção.
+PICTURE: o próprio jogo em 3D ocupa a tela inteira; menus flutuam sobre a cena viva.
+COLOUR and TYPE: noite azul-chumbo, branco gelo, vermelho de alerta como único acento forte; azul ataque, vermelho defesa, ciano do Modo Comando. Barlow Condensed.
+LAYOUT: HUD nas bordas, centro livre; menus ancorados à esquerda e embaixo, a cena 3D sempre visível.
+*/
+:root{--ink:#e9eef2;--dim:#8d99a6;--line:rgba(233,238,242,.16);--red:#ff3b30;--atk:#4aa8ff;--def:#ff4a4a;--cmd:#38e1d6;--glass:rgba(8,11,16,.62);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#05070a;color:var(--ink);font:16px/1.45 'Barlow',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#game canvas{display:block;position:fixed;inset:0;width:100vw!important;height:100vh!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cmd);outline-offset:2px}
+.cond{font-family:'Barlow Condensed',sans-serif}
+.layer{position:fixed;inset:0;pointer-events:none}
+/* ---------- carregando ---------- */
+#loading{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#05070a;z-index:50;transition:opacity .8s;text-align:center}
+#loading.hide{opacity:0;pointer-events:none}
+#loading h1{font:800 clamp(40px,7vw,84px)/1 'Barlow Condensed';letter-spacing:.02em;margin:0}
+#loading h1 span,.brand span{color:var(--red)}
+.lbar{width:min(360px,70vw);height:3px;background:var(--line);margin:0 auto}
+#load-bar{height:100%;width:0;background:var(--red);transition:width .3s}
+#load-text{color:var(--dim);font-size:14px}
+/* ---------- menus ---------- */
+.screen{position:fixed;inset:0;display:none;z-index:20}
+.screen.show{display:block}
+#menu{background:linear-gradient(90deg,rgba(4,6,9,.9) 0,rgba(4,6,9,.55) 40%,transparent 70%)}
+.menu-inner{position:absolute;left:max(6vw,24px);top:50%;transform:translateY(-50%);max-width:520px}
+.brand{font:800 clamp(52px,9vw,112px)/.9 'Barlow Condensed';margin:0;letter-spacing:.01em}
+.tag{font:600 clamp(18px,2.2vw,24px)/1.2 'Barlow Condensed';color:var(--dim);margin:14px 0 26px}
+.lead{color:#c3ccd5;max-width:44ch;margin:0 0 30px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 26px;border:1px solid var(--line);background:rgba(255,255,255,.04);font:700 20px/46px 'Barlow Condensed';letter-spacing:.04em;transition:background .15s,border-color .15s}
+.btn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:#ff5247}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:36px;max-width:520px}
+.feat div{border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--dim)}
+.feat b{display:block;color:var(--ink);font:700 17px 'Barlow Condensed';margin-bottom:2px}
+#fps{position:fixed;right:10px;bottom:6px;font:12px 'Barlow Condensed';color:rgba(255,255,255,.35);z-index:60}
+/* seleção */
+#select{background:linear-gradient(90deg,rgba(4,6,9,.88) 0,rgba(4,6,9,.4) 34%,transparent 55%),linear-gradient(0deg,rgba(4,6,9,.92) 0,transparent 30%)}
+.sel-left{position:absolute;left:max(4vw,20px);top:max(4vh,18px);bottom:176px;width:min(420px,40vw);display:flex;flex-direction:column;gap:14px;overflow:auto}
+.seg{display:flex;border:1px solid var(--line);width:max-content}
+.seg button{background:none;border:0;padding:0 18px;min-height:44px;font:700 18px 'Barlow Condensed';color:var(--dim)}
+.seg button.on{background:var(--ink);color:#05070a}
+#sidepick button[data-side=atk].on{background:var(--atk)}
+#sidepick button[data-side=def].on{background:var(--def);color:#fff}
+.lbl{font:600 13px 'Barlow Condensed';color:var(--dim);letter-spacing:.06em;margin-bottom:6px}
+#od-name{font:800 clamp(40px,4.4vw,60px)/.95 'Barlow Condensed';margin:6px 0 0}
+#od-real{color:var(--dim);font-size:15px}
+#od-bio{margin:4px 0 0;color:#c3ccd5;font-style:italic}
+.abbox{border-left:3px solid var(--red);padding:8px 12px;background:rgba(255,255,255,.04)}
+.abbox b{font:700 20px 'Barlow Condensed'}
+.abbox p{margin:4px 0 0;font-size:15px;color:#c3ccd5}
+.kit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+.kit span{color:var(--dim)}
+.meter{height:4px;background:var(--line);align-self:center}
+.meter i{display:block;height:100%;background:var(--ink)}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:14px;color:var(--dim)}
+#ops{position:absolute;left:max(4vw,20px);right:max(4vw,20px);bottom:86px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.opc{min-height:72px;text-align:left;padding:10px 14px;background:rgba(10,13,18,.75);border:1px solid var(--line);border-bottom:3px solid var(--c);transition:transform .15s,background .15s}
+.opc b{display:block;font:800 24px/1 'Barlow Condensed'}
+.opc small{color:var(--dim);font-size:14px}
+.opc:hover{background:rgba(30,36,44,.85)}
+.opc.sel{background:rgba(233,238,242,.1);transform:translateY(-6px);border-color:var(--c)}
+.sel-actions{position:absolute;left:max(4vw,20px);right:max(4vw,20px);bottom:22px;display:flex;justify-content:space-between;gap:12px}
+/* pausa / fim */
+#pause,#endscreen{background:rgba(4,6,9,.78);backdrop-filter:blur(6px)}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:92vh;overflow:auto;padding:28px;background:rgba(10,13,18,.9);border:1px solid var(--line)}
+.panel h2{font:800 44px/1 'Barlow Condensed';margin:0 0 18px}
+.row{display:grid;grid-template-columns:130px minmax(0,1fr) 56px;align-items:center;gap:12px;margin:12px 0}
+.row output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--red);height:28px}
+select{background:#0c1016;border:1px solid var(--line);min-height:44px;padding:0 10px;font:16px 'Barlow'}
+#endscreen .panel{width:min(760px,94vw)}
+#end-title.win{color:#5dff9a}#end-title.lose{color:var(--red)}
+#end-score{font:600 22px 'Barlow Condensed';color:var(--dim);margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+td:nth-child(3),td:nth-child(4),td:nth-child(5),th:nth-child(3),th:nth-child(4),th:nth-child(5){text-align:right;font-variant-numeric:tabular-nums}
+tr.atk td:first-child{color:var(--atk)}tr.def td:first-child{color:var(--def)}
+tr.me{background:rgba(255,255,255,.07)}
+th{font:600 13px 'Barlow Condensed';color:var(--dim);letter-spacing:.06em}
+/* ajuda */
+#help{position:fixed;inset:0;z-index:40;display:none;background:rgba(4,6,9,.86);backdrop-filter:blur(4px);place-items:center;padding:20px;overflow:auto}
+#help.show{display:grid}
+#help .panel{position:static;transform:none;width:min(860px,100%)}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 28px;font-size:15px}
+.keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}
+kbd{font:600 14px 'Barlow Condensed';border:1px solid var(--line);padding:1px 7px;background:rgba(255,255,255,.06);white-space:nowrap}
+.help-cmd{margin-top:18px;border-left:3px solid var(--cmd);padding:8px 14px;background:rgba(56,225,214,.06);font-size:15px}
+.help-cmd b{color:var(--cmd);font:700 19px 'Barlow Condensed'}
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:10;font-family:'Barlow Condensed',sans-serif}
+body.playing #hud{display:block}
+.shadow{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#top{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px}
+.teambar{display:flex;gap:4px}
+.tm{width:42px;height:28px;display:grid;place-items:center;font:700 14px 'Barlow Condensed';background:rgba(8,11,16,.65);border-bottom:2px solid var(--c)}
+.tm.dead{opacity:.3;text-decoration:line-through}
+.tm.me{background:rgba(255,255,255,.2)}
+.clock{text-align:center;min-width:120px;background:var(--glass);padding:4px 14px}
+#timer{font:700 30px/1 'Barlow Condensed';font-variant-numeric:tabular-nums}
+#timer.low{color:var(--red)}
+#phase,#round-no{font:600 12px 'Barlow Condensed';color:var(--dim);letter-spacing:.08em}
+.score{font:800 30px 'Barlow Condensed';width:30px;text-align:center}
+#score-atk{color:var(--atk)}#score-def{color:var(--def)}
+#compass{position:absolute;top:70px;left:50%;width:360px;margin-left:-180px;height:24px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+#compass-strip{position:absolute;left:180px;top:0;white-space:nowrap;font:600 13px 'Barlow Condensed';color:rgba(255,255,255,.75)}
+#compass-strip span{position:absolute;transform:translateX(-50%)}
+#compass-deg{position:absolute;top:92px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--dim)}
+#room{position:absolute;top:108px;left:50%;transform:translateX(-50%);font:600 14px 'Barlow Condensed';letter-spacing:.06em;color:#cfd8df}
+#bl{position:absolute;left:22px;bottom:20px;width:330px}
+#op-name{font:800 30px/1 'Barlow Condensed'}
+#op-role{font-size:14px;color:var(--dim)}
+.hp{display:flex;align-items:center;gap:10px;margin-top:6px}
+#hp-num{font:700 34px/1 'Barlow Condensed';width:52px;font-variant-numeric:tabular-nums}
+.hpbar{flex:1;height:8px;background:rgba(255,255,255,.14)}
+#hp-bar{height:100%;background:var(--ink);transition:width .2s}
+#hp-bar.low{background:var(--red)}
+.stam{height:2px;background:rgba(255,255,255,.1);margin:4px 0 0 62px}
+#stamina{height:100%;background:#9fd0ff}
+.status{display:flex;gap:6px;margin-top:6px;min-height:22px}
+.status span{display:none;font:700 13px 'Barlow Condensed';padding:1px 8px;background:var(--red);color:#fff;letter-spacing:.04em}
+.status span.on{display:inline-block}
+#bleed.on{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.slot{background:var(--glass);padding:5px 8px;border-left:2px solid var(--line)}
+.slot kbd{float:right}
+.slot b{display:block;font:700 15px/1.1 'Barlow Condensed';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot small{font-size:16px;font-weight:700;color:#ffd26a}
+#ability{border-left-color:var(--red)}
+#ability.pulse{animation:pulse .5s}
+@keyframes pulse{0%{background:rgba(255,59,48,.6)}}
+#br{position:absolute;right:24px;bottom:20px;text-align:right}
+#w-name{font:800 26px/1 'Barlow Condensed'}
+#w-cal{font-size:13px;color:var(--dim)}
+.ammo{font:700 56px/1 'Barlow Condensed';font-variant-numeric:tabular-nums}
+#ammo.low{color:var(--red)}
+.ammo small{font-size:24px;color:var(--dim)}
+#reloading{display:none;font:700 14px 'Barlow Condensed';color:#ffd26a;letter-spacing:.1em}
+#reloading.on{display:block}
+#crosshair{position:absolute;left:50%;top:50%;--g:6px;transition:opacity .1s}
+#crosshair i{position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
+#crosshair i:nth-child(1){width:2px;height:8px;left:-1px;top:calc(-8px - var(--g))}
+#crosshair i:nth-child(2){width:2px;height:8px;left:-1px;top:var(--g)}
+#crosshair i:nth-child(3){height:2px;width:8px;top:-1px;left:calc(-8px - var(--g))}
+#crosshair i:nth-child(4){height:2px;width:8px;top:-1px;left:var(--g)}
+#crosshair i:nth-child(5){width:2px;height:2px;left:-1px;top:-1px}
+#hitmarker{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0}
+#hitmarker::before,#hitmarker::after{content:'';position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff;transform:rotate(45deg);margin-left:-1px;box-shadow:0 0 2px #000;mask:linear-gradient(#000 35%,transparent 35% 65%,#000 65%);-webkit-mask:linear-gradient(#000 35%,transparent 35% 65%,#000 65%)}
+#hitmarker::after{transform:rotate(-45deg)}
+#hitmarker.show{animation:hm .3s}
+#hitmarker.head::before,#hitmarker.head::after{background:var(--red)}
+@keyframes hm{0%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1)}}
+#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);font:600 18px 'Barlow Condensed';background:var(--glass);padding:4px 12px}
+#prompt:empty{display:none}
+#progress{position:absolute;left:50%;top:65%;width:260px;margin-left:-130px;display:none}
+#progress.on{display:block}
+#progress div{height:4px;background:rgba(255,255,255,.15)}
+#progress i{display:block;height:100%;background:var(--cmd)}
+#progress span{font-size:14px;color:#cfd8df}
+#killfeed{position:absolute;right:20px;top:16px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.kf{background:var(--glass);padding:3px 10px;font:600 16px 'Barlow Condensed'}
+.kf i{color:var(--dim);font-style:normal;font-weight:500}
+.kf .atk{color:var(--atk)}.kf .def{color:var(--def)}
+#radio{position:absolute;left:22px;top:20px;display:flex;flex-direction:column;gap:4px;max-width:420px}
+.rline{background:var(--glass);padding:3px 10px;font:500 16px 'Barlow Condensed';animation:fadein .2s}
+@keyframes fadein{from{opacity:0;transform:translateX(-6px)}}
+#toast{position:absolute;left:50%;top:72%;transform:translateX(-50%);font:600 17px 'Barlow Condensed';background:rgba(8,11,16,.75);padding:4px 14px;opacity:0}
+#toast.show{animation:toast 2.6s}
+@keyframes toast{0%,80%{opacity:1}100%{opacity:0}}
+#banner{position:absolute;left:0;right:0;top:26%;text-align:center;opacity:0;transition:opacity .4s}
+#banner.show{opacity:1}
+#banner h2{margin:0;font:800 clamp(40px,6vw,76px)/1 'Barlow Condensed';letter-spacing:.03em}
+#banner h2:empty{display:none}
+#banner p{margin:6px auto 0;font:600 20px 'Barlow Condensed';color:#d5dde3;background:var(--glass);display:inline-block;padding:4px 16px}
+#banner.win h2{color:#5dff9a}#banner.lose h2{color:var(--red)}
+#hitdirs,#sounds{position:absolute;left:50%;top:50%}
+#hitdirs i{position:absolute;left:-60px;top:-160px;width:120px;height:320px;display:none;transform-origin:60px 160px}
+#hitdirs i::before{content:'';position:absolute;left:20px;right:20px;top:0;height:22px;border-top:4px solid var(--red);border-radius:50% 50% 0 0;filter:drop-shadow(0 0 6px var(--red))}
+#sounds i{position:absolute;left:-30px;top:-120px;width:60px;height:240px;display:none;transform-origin:30px 120px}
+#sounds i::before{content:'';position:absolute;left:14px;right:14px;top:0;height:10px;border-top:2px solid rgba(255,210,106,.9);border-radius:50% 50% 0 0}
+#sounds i.shot::before{border-top-width:3px;border-color:#ffd26a;left:6px;right:6px}
+#dead-hint{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);display:none;font:700 22px 'Barlow Condensed';background:var(--glass);padding:6px 16px}
+#dead-hint.on{display:block}
+#markers .mk{position:absolute;left:0;top:0;white-space:nowrap;font:700 13px 'Barlow Condensed';padding:1px 6px;margin:-10px 0 0 -4px;background:rgba(8,11,16,.75);border-left:3px solid var(--c,#fff);letter-spacing:.03em;will-change:transform}
+#markers .mk.sel{background:rgba(56,225,214,.35)}
+#markers .mk.me{border-left-color:#fff;background:rgba(255,255,255,.25)}
+#markers .mk.enemy{border-left-color:var(--def);color:#ffb4b4}
+#markers .mk.noise{border-left-color:#ffd26a;color:#ffd26a}
+#markers .mk.hostage{border-left-color:#ffe14a;color:#ffe14a}
+#markers .mk.extract{border-left-color:#3cff9a;color:#3cff9a}
+#markers .mk.order{border:0;background:none;color:var(--cmd);font-size:18px;margin:-12px 0 0 -6px}
+#markers .mk.ping{border-left-color:var(--cmd);color:var(--cmd)}
+#markers .mk.cam{border-left-color:#45ffd2;color:#45ffd2;font-weight:500}
+/* modo comando */
+#cmd{display:none;position:absolute;left:0;right:0;bottom:0;padding:14px max(3vw,14px) 18px;background:linear-gradient(0deg,rgba(2,18,22,.92),rgba(2,18,22,0));pointer-events:auto}
+body.cmd #cmd{display:block}
+body.cmd #bl,body.cmd #br,body.cmd #crosshair{display:none}
+.cmdhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.cmdhead h3{margin:0;font:800 28px/1 'Barlow Condensed';color:var(--cmd);letter-spacing:.04em}
+.cmdhead p{margin:0;color:#a9d8d4;font:500 15px 'Barlow Condensed'}
+.energy{width:200px;height:4px;background:rgba(56,225,214,.2)}
+#cmd-energy{height:100%;background:var(--cmd)}
+#squad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sqc{position:relative;text-align:left;min-height:56px;padding:6px 10px 10px;background:rgba(8,20,24,.85);border:1px solid rgba(56,225,214,.25);border-left:3px solid var(--c)}
+.sqc b{display:block;font:700 18px 'Barlow Condensed'}
+.sqc small{color:#a9d8d4;font:500 14px 'Barlow Condensed'}
+.sqc.sel{background:rgba(56,225,214,.22);border-color:var(--cmd)}
+.sqc.dead{opacity:.35}
+.sqhp{position:absolute;left:0;bottom:0;height:3px;background:#5dff9a}
+#cmdmodes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#cmdmodes button{min-height:44px;padding:0 14px;background:rgba(8,20,24,.85);border:1px solid rgba(56,225,214,.3);font:700 16px 'Barlow Condensed';letter-spacing:.03em}
+#cmdmodes button.on{background:var(--cmd);color:#02191b}
+#cmdmodes kbd{margin-left:6px;border-color:rgba(56,225,214,.4)}
+#cmd-exit{margin-left:auto}
+#scoreboard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,92vw);display:none;z-index:15;background:rgba(8,11,16,.9);padding:20px;border:1px solid var(--line)}
+#scoreboard.show{display:block}
+@media(max-width:900px){#ops{grid-template-columns:repeat(5,minmax(0,1fr))}.opc b{font-size:18px}.opc small{display:none}.sel-left{width:auto;right:20px;bottom:180px}#squad{grid-template-columns:repeat(2,minmax(0,1fr))}.feat{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="loading">
+  <h1 class="cond">LINHA <span>VERMELHA</span></h1>
+  <div class="lbar"><div id="load-bar"></div></div>
+  <div id="load-text">Carregando…</div>
+</div>
+
+<!-- MENU PRINCIPAL -->
+<section id="menu" class="screen">
+  <div class="menu-inner">
+    <h1 class="brand">LINHA<br><span>VERMELHA</span></h1>
+    <div class="tag">Resgate tático 5 contra 5 · Armazém Corvo, 02:40, chuva forte</div>
+    <p class="lead">Um refém, um armazém fortificado e dez operadores de elite. Invada ou defenda, quebre paredes, leia o som através do concreto — e congele o tempo para comandar seu esquadrão como um tático de verdade.</p>
+    <div class="btns">
+      <button class="btn primary" id="btn-play">JOGAR</button>
+      <button class="btn" id="btn-help">CONTROLES</button>
+    </div>
+    <div class="feat">
+      <div><b>Modo Comando</b>Tecla T: o tempo desacelera, a câmera sobe e você dá ordens ao esquadrão.</div>
+      <div><b>Balística real</b>Penetração em drywall, ferimentos por membro, sangramento e supressão.</div>
+      <div><b>Eco sonoro</b>Áudio 3D com oclusão: tiros e passos atrás das paredes soam abafados.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SELEÇÃO DE OPERADOR -->
+<section id="select" class="screen">
+  <div class="sel-left">
+    <div>
+      <div class="lbl">LADO</div>
+      <div class="seg" id="sidepick"><button data-side="atk">ATAQUE · RESGATE</button><button data-side="def">DEFESA · CATIVEIRO</button></div>
+    </div>
+    <div>
+      <div class="lbl">DIFICULDADE DOS BOTS</div>
+      <div class="seg" id="diffpick"><button data-diff="recruta">RECRUTA</button><button data-diff="veterano">VETERANO</button><button data-diff="elite">ELITE</button></div>
+    </div>
+    <div>
+      <h2 id="od-name">VULTO</h2>
+      <div id="od-real"></div>
+      <p id="od-bio"></p>
+    </div>
+    <div class="abbox"><b id="od-ab"></b><p id="od-abd"></p></div>
+    <div class="kit">
+      <span>Primária</span><b id="od-w1"></b>
+      <span>Secundária</span><b id="od-w2"></b>
+      <span>Granada</span><b id="od-g"></b>
+      <span>Velocidade</span><div class="meter"><i id="od-speed"></i></div>
+      <span>Blindagem</span><div class="meter"><i id="od-armor"></i></div>
+    </div>
+
+  </div>
+  <div id="ops"></div>
+  <div class="sel-actions">
+    <div class="btns"><button class="btn" id="btn-back">VOLTAR</button><button class="btn" id="btn-help2">CONTROLES</button></div>
+    <button class="btn primary" id="btn-deploy">IMPLANTAR OPERADOR</button>
+  </div>
+</section>
+
+<!-- PAUSA -->
+<section id="pause" class="screen">
+  <div class="panel">
+    <h2>PAUSA</h2>
+    <div class="row"><label for="set-sens">Sensibilidade</label><input type="range" id="set-sens" min="0.2" max="3" step="0.05"><output id="set-sens-v"></output></div>
+    <div class="row"><label for="set-fov">Campo de visão</label><input type="range" id="set-fov" min="60" max="100" step="1"><output id="set-fov-v"></output></div>
+    <div class="row"><label for="set-volume">Volume</label><input type="range" id="set-volume" min="0" max="1" step="0.05"><output id="set-volume-v"></output></div>
+    <div class="row"><label for="set-quality">Gráficos</label><select id="set-quality"><option value="low">Baixo (desempenho)</option><option value="high">Alto</option><option value="ultra">Ultra (oclusão de ambiente)</option></select><span></span></div>
+    <div class="btns" style="margin-top:22px"><button class="btn primary" id="btn-resume">CONTINUAR</button><button class="btn" id="btn-quit">ABANDONAR PARTIDA</button></div>
+  </div>
+</section>
+
+<!-- FIM DE PARTIDA -->
+<section id="endscreen" class="screen">
+  <div class="panel">
+    <h2 id="end-title">MISSÃO CUMPRIDA</h2>
+    <div id="end-score"></div>
+    <table><thead><tr><th>OPERADOR</th><th>LADO</th><th>ABATES</th><th>MORTES</th><th>PRECISÃO</th><th>STATUS</th></tr></thead><tbody id="end-table"></tbody></table>
+    <div class="btns" style="margin-top:22px"><button class="btn primary" id="btn-again">NOVA PARTIDA</button></div>
+  </div>
+</section>
+
+<!-- AJUDA -->
+<div id="help">
+  <div class="panel" onclick="event.stopPropagation()">
+    <h2>CONTROLES</h2>
+    <div class="keys">
+      <div>Mover <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+      <div>Atirar / Mirar <span><kbd>Clique esq.</kbd> <kbd>Clique dir.</kbd></span></div>
+      <div>Correr <kbd>Shift</kbd></div>
+      <div>Prender respiração (mirando) <kbd>Shift</kbd></div>
+      <div>Agachar <kbd>C</kbd></div>
+      <div>Andar em silêncio <kbd>Alt</kbd></div>
+      <div>Inclinar esquerda / direita <span><kbd>Q</kbd> <kbd>E</kbd></span></div>
+      <div>Recarregar <kbd>R</kbd></div>
+      <div>Primária / Secundária <span><kbd>1</kbd> <kbd>2</kbd> <kbd>Roda</kbd></span></div>
+      <div>Habilidade do operador <kbd>F</kbd></div>
+      <div>Granada <kbd>G</kbd></div>
+      <div>Coronhada (quebra barricadas) <kbd>V</kbd></div>
+      <div>Resgatar / soltar refém <kbd>X</kbd></div>
+      <div>Torniquete (estanca sangramento) <kbd>H</kbd></div>
+      <div>Lanterna <kbd>L</kbd></div>
+      <div>Placar <kbd>Tab</kbd></div>
+    </div>
+    <div class="help-cmd"><b>MODO COMANDO · tecla T</b><br>O tempo cai para 12%, a câmera sobe acima do prédio sem teto e você vê a inteligência do time (inimigos avistados, tiros ouvidos, refém, extração). Selecione operadores com <kbd>1</kbd>–<kbd>4</kbd> (Shift adiciona) ou <kbd>5</kbd> para todos, e clique no mapa: <kbd>M</kbd> mover, <kbd>B</kbd> abrir brecha (Trovão), <kbd>G</kbd> lançar granada, <kbd>F</kbd> usar habilidade (fumaça, EMP, incendiária, cura), <kbd>H</kbd> segurar, <kbd>Y</kbd> seguir você. Clique direito: segurar olhando para o ponto. Arraste a vista com WASD e zoom na roda. O foco tático dura 9 s e recarrega. Na preparação é ilimitado.</div>
+    <div class="help-cmd" style="border-color:var(--red);background:rgba(255,59,48,.06)"><b style="color:var(--red)">REALISMO</b><br>Tiro na cabeça mata. Pernas atingidas fazem você mancar; braços pioram a recuperação do recuo. Ferimentos fortes sangram até um torniquete. Projéteis atravessam drywall e barricadas com perda de energia; paredes reforçadas só cedem à carga hidráulica. Ao morrer, pressione <kbd>Espaço</kbd> para assumir outro operador vivo do esquadrão.</div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="markers" class="layer"></div>
+  <div id="top">
+    <div class="teambar" id="team-atk"></div>
+    <div class="score" id="score-atk">0</div>
+    <div class="clock"><div id="round-no">RODADA 1</div><div id="timer">0:00</div><div id="phase">PREPARAÇÃO</div></div>
+    <div class="score" id="score-def">0</div>
+    <div class="teambar" id="team-def"></div>
+  </div>
+  <div id="compass"><div id="compass-strip"></div></div>
+  <div id="compass-deg" class="shadow"></div>
+  <div id="room" class="shadow"></div>
+  <div id="radio"></div>
+  <div id="killfeed"></div>
+  <div id="crosshair"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="hitmarker"></div>
+  <div id="hitdirs"></div>
+  <div id="sounds"></div>
+  <div id="prompt"></div>
+  <div id="progress"><span></span><div><i></i></div></div>
+  <div id="toast"></div>
+  <div id="banner"><h2></h2><p></p></div>
+  <div id="dead-hint">[ESPAÇO] Transferência de comando — assumir operador vivo</div>
+  <div id="bl" class="shadow">
+    <div id="op-name">—</div>
+    <div id="op-role"></div>
+    <div class="hp"><div id="hp-num">100</div><div class="hpbar"><div id="hp-bar"></div></div></div>
+    <div class="stam"><div id="stamina"></div></div>
+    <div class="status"><span id="bleed">SANGRANDO · H</span><span id="inj-leg">PERNA FERIDA</span><span id="inj-arm">BRAÇO FERIDO</span></div>
+    <div class="slots">
+      <div class="slot" id="ability"><kbd>F</kbd><b id="ab-name"></b><small id="ab-count"></small></div>
+      <div class="slot"><kbd>G</kbd><b id="gd-name"></b><small id="gd-count"></small></div>
+      <div class="slot"><kbd>H</kbd><b>Torniquete</b><small id="bd-count"></small></div>
+    </div>
+  </div>
+  <div id="br" class="shadow">
+    <div id="w-name"></div>
+    <div id="w-cal"></div>
+    <div class="ammo"><span id="ammo">30</span> <small>/ <span id="reserve">120</span></small></div>
+    <div id="reloading">RECARREGANDO</div>
+  </div>
+  <div id="cmd">
+    <div class="cmdhead">
+      <h3>MODO COMANDO</h3>
+      <div class="energy"><div id="cmd-energy"></div></div>
+      <p>Selecione operadores e clique no mapa · tempo a 12%</p>
+    </div>
+    <div id="squad"></div>
+    <div id="cmdmodes">
+      <button data-mode="move">MOVER<kbd>M</kbd></button>
+      <button data-mode="breach">BRECHA<kbd>B</kbd></button>
+      <button data-mode="gadget">GRANADA<kbd>G</kbd></button>
+      <button data-mode="ability">HABILIDADE<kbd>F</kbd></button>
+      <button data-mode="hold">SEGURAR<kbd>H</kbd></button>
+      <button data-mode="follow">SEGUIR-ME<kbd>Y</kbd></button>
+      <button data-mode="all">TODOS<kbd>5</kbd></button>
+      <button id="cmd-exit">SAIR<kbd>T</kbd></button>
+    </div>
+  </div>
+</div>
+<div id="scoreboard"><table><thead><tr><th>OPERADOR</th><th>LADO</th><th>ABATES</th><th>MORTES</th><th>PRECISÃO</th><th>STATUS</th></tr></thead><tbody id="sb-table"></tbody></table></div>
+<div id="fps"></div>
+<script>
+// bússola
+(function(){const s=document.getElementById('compass-strip');const n={0:'N',45:'NE',90:'L',135:'SE',180:'S',225:'SO',270:'O',315:'NO'};let h='';for(let d=-360;d<=720;d+=15){const v=((d%360)+360)%360;h+='<span style="left:'+(d*3)+'px">'+(n[v]||'|')+'</span>';}s.innerHTML=h;})();
+</script>
+<script src="dist/game.js"></script>
+</body>
+</html>
