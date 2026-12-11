@@ -358,3 +358,65 @@ function screenTex() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+// ---------- Camuflagens por operador (padrões reais) ----------
+const camoCache = new Map();
+export function camoTexture(pattern, cols, seed = 1) {
+  const key = pattern + JSON.stringify(cols) + seed;
+  if (camoCache.has(key)) return camoCache.get(key);
+  const size = 256;
+  const a = makeNoise(size, seed, 4, 3), b = makeNoise(size, seed + 5, 4, 5), d = makeNoise(size, seed + 11, 3, 8);
+  const c = canvas(size), ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const h = new Float32Array(size * size);
+  const r = rng(seed);
+  // pontos do flecktarn
+  const dots = [];
+  if (pattern === 'flecktarn') for (let i = 0; i < 520; i++) dots.push([r() * size, r() * size, 2 + r() * 5, 1 + Math.floor(r() * 3)]);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      let k = 0;
+      if (pattern === 'multicam') {
+        if (a[i] > 0.53) k = 1;
+        if (b[i] > 0.6) k = 2;
+        if (d[i] > 0.66 && a[i] < 0.5) k = 3;
+      } else if (pattern === 'woodland') {
+        const q = a[i] * 0.7 + d[i] * 0.3;
+        k = q > 0.6 ? 1 : q < 0.4 ? 2 : 0;
+        if (b[i] > 0.63) k = 3;
+      } else if (pattern === 'tiger') {
+        const w = Math.sin((y / size) * Math.PI * 22 + a[i] * 12 + (x / size) * 4 * Math.PI);
+        k = w > 0.55 ? 1 : 0;
+        if (w > 0.8 && b[i] > 0.5) k = 3;
+        if (w < -0.85) k = 2;
+      } else if (pattern === 'digital' || pattern === 'urban') {
+        const px = pattern === 'digital' ? 6 : 10;
+        const j = Math.floor(y / px) * px * size + Math.floor(x / px) * px;
+        k = a[j] > 0.56 ? 1 : b[j] > 0.58 ? 2 : (a[j] < 0.4 && d[j] > 0.5) ? 3 : 0;
+      } else if (pattern === 'arctic') {
+        k = a[i] > 0.6 ? 1 : b[i] > 0.62 ? 3 : 0;
+        if (d[i] > 0.7) k = 2;
+      } else if (pattern === 'flecktarn') {
+        k = a[i] > 0.62 ? 2 : 0;
+      } // solid: k = 0
+      if (pattern === 'flecktarn') {
+        for (const p of dots) {
+          const dx = Math.min(Math.abs(x - p[0]), size - Math.abs(x - p[0])), dy = Math.min(Math.abs(y - p[1]), size - Math.abs(y - p[1]));
+          if (dx * dx + dy * dy < p[2] * p[2] * (0.7 + d[i] * 0.6)) { k = p[3]; break; }
+        }
+      }
+      const col = cols[k];
+      // trama do tecido (rip-stop)
+      const weave = (Math.sin(x * Math.PI) * Math.sin(y * Math.PI * 1.0 + 1.57)) * 0.5 + 0.5;
+      const rip = (x % 16 === 0 || y % 16 === 0) ? 1 : 0;
+      const f = (r() - 0.5) * 10 + (weave - 0.5) * 10 - rip * 6 + (d[i] - 0.5) * 18;
+      img.data[i * 4] = clamp(col[0] + f); img.data[i * 4 + 1] = clamp(col[1] + f); img.data[i * 4 + 2] = clamp(col[2] + f); img.data[i * 4 + 3] = 255;
+      h[i] = weave * 0.4 + rip * 0.5 + d[i] * 0.3;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const out = { map: toTex(c, true, 2), normalMap: toTex(heightToNormal(h, size, 2.2), false, 2) };
+  camoCache.set(key, out);
+  return out;
+}

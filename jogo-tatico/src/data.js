@@ -20,30 +20,35 @@ export const WEAPONS = {
 export const ATTACKERS = [
   {
     id: 'vulto', name: 'VULTO', real: 'Sgt. Iara Monteiro', origin: 'Brasil · BOPE', role: 'Reconhecimento',
+    look: { camo: 'multicam', cols: [[96, 104, 70], [128, 112, 80], [70, 74, 50], [150, 136, 100]], pants: 'same', vest: 'plate', vestCol: 0x5c5a3e, head: 'boonie', headCol: 0x6a6a48, face: 'paint', skin: 0x6b4a36, gear: ['sensors', 'pouchL'], build: 0.95 },
     color: 0x2fd3ff, primary: 'HK416', secondary: 'GLOCK', speed: 1.06, armor: 1,
     ability: { key: 'pulse', name: 'Pulso Sísmico', charges: 3, desc: 'Crava um sensor no chão que lê vibrações de passos: revela todos os defensores num raio de 15 m através das paredes por 5 s para todo o time.' },
     gadget: 'flash', bio: 'Rastreadora de selva. Lê o prédio como lê a mata.',
   },
   {
     id: 'trovao', name: 'TROVÃO', real: 'Cb. Diego Arantes', origin: 'Brasil · COT/PF', role: 'Brecha pesada',
+    look: { camo: 'woodland', cols: [[70, 66, 50], [44, 46, 36], [96, 84, 60], [30, 28, 24]], pants: 'same', vest: 'heavy', vestCol: 0x4a4636, head: 'faceshield', headCol: 0x3a3a30, face: 'balaclava', skin: 0x8a6048, gear: ['charges', 'toolbelt'], build: 1.12 },
     color: 0xffa21f, primary: 'M4_BENELLI', secondary: 'P226', speed: 0.94, armor: 0.85,
     ability: { key: 'breach', name: 'Carga Hidráulica', charges: 2, desc: 'Fixa uma carga de corte hidráulico em parede macia, reforçada ou barricada e abre um rombo de 3 m. Única forma de atravessar paredes reforçadas. Pressione F de novo para detonar.' },
     gadget: 'flash', bio: 'Ex-engenheiro de demolição. Nenhuma parede é definitiva.',
   },
   {
     id: 'egide', name: 'ÉGIDE', real: 'Ten. Hana Kobayashi', origin: 'Japão · SAT', role: 'Médica de combate',
+    look: { camo: 'digital', cols: [[52, 64, 86], [36, 44, 62], [74, 86, 104], [26, 30, 42]], pants: 'same', vest: 'medic', vestCol: 0x2c3444, head: 'cap', headCol: 0x1e2636, face: 'bare', skin: 0xc49a7a, gear: ['medpack', 'pouchL'], build: 0.92 },
     color: 0x6dff8a, primary: 'MP5', secondary: 'GLOCK', speed: 1.0, armor: 1,
     ability: { key: 'stim', name: 'Estimulante de Campo', charges: 4, desc: 'Injeta em si ou no aliado à frente: +45 de vida, estanca sangramentos e recupera membros feridos. Ordene pelo Modo Comando para curar quem precisa.' },
     gadget: 'smoke', bio: 'Cirurgiã de trauma que trocou o hospital pela linha de frente.',
   },
   {
     id: 'nevoa', name: 'NÉVOA', real: 'Sgt. Mila Novak', origin: 'Polônia · GROM', role: 'Ocultação térmica',
+    look: { camo: 'urban', cols: [[118, 120, 124], [84, 86, 90], [150, 152, 154], [56, 58, 62]], pants: 'same', vest: 'rig', vestCol: 0x3c3f44, head: 'hood', headCol: 0x4a4d52, face: 'thermal', skin: 0xd8b49a, gear: ['canisters', 'pouchL'], build: 0.94 },
     color: 0xc9c9ff, primary: 'SCAR', secondary: 'USP45', speed: 1.0, armor: 1,
     ability: { key: 'smoke', name: 'Fumaça + Visor Térmico', charges: 3, desc: 'Lança granadas de fumaça espessa. Seu visor térmico enxerga corpos quentes através da fumaça e no escuro (passivo, até 25 m).' },
     gadget: 'flash', bio: 'Some na fumaça e aparece do lado errado da sala.',
   },
   {
     id: 'falcao', name: 'FALCÃO', real: 'Sgt. Omar Haddad', origin: 'Jordânia · SRR', role: 'Atirador / anti-gadget',
+    look: { camo: 'tiger', cols: [[150, 128, 90], [96, 78, 52], [184, 162, 120], [62, 50, 34]], pants: 'same', vest: 'plate', vestCol: 0x7a6748, head: 'shemagh', headCol: 0xb4a07c, face: 'goggles', skin: 0x9a6c4c, gear: ['ghillie', 'antenna'], build: 1.0 },
     color: 0xff5ec8, primary: 'MK14', secondary: 'USP45', speed: 0.98, armor: 0.95,
     ability: { key: 'emp', name: 'Granada EMP', charges: 2, desc: 'Pulso eletromagnético de 8 m: destrói câmeras, minas e cancela o sensor de batimentos inimigo. Prepara o caminho para a invasão.' },
     gadget: 'frag', bio: 'Paciência de atirador de elite, precisão cirúrgica.',
@@ -53,30 +58,35 @@ export const ATTACKERS = [
 export const DEFENDERS = [
   {
     id: 'muralha', name: 'MURALHA', real: 'Sgt. Bruna Teixeira', origin: 'Brasil · GATE', role: 'Fortificação',
+    look: { camo: 'solid', cols: [[38, 40, 44], [34, 36, 40], [44, 46, 50], [30, 32, 36]], pants: 'same', vest: 'heavy', vestCol: 0x2a2c30, head: 'faceshield', headCol: 0x26282c, face: 'balaclava', skin: 0x7a5038, gear: ['plates', 'toolbelt'], build: 1.1 },
     color: 0xff4040, primary: 'VECTOR', secondary: 'GLOCK', speed: 0.92, armor: 0.82,
     ability: { key: 'reinforce', name: 'Reforço Balístico', charges: 6, desc: 'Reforça paredes macias com placas de aço: ficam imunes a tiros e explosivos comuns. Só a carga hidráulica as atravessa.' },
     gadget: 'frag', bio: 'Transforma qualquer cômodo num cofre.',
   },
   {
     id: 'arapuca', name: 'ARAPUCA', real: 'Cb. Tomás Ferreira', origin: 'Portugal · GOE', role: 'Armadilhas',
+    look: { camo: 'flecktarn', cols: [[58, 62, 44], [34, 38, 28], [86, 78, 54], [22, 22, 18]], pants: 'same', vest: 'rig', vestCol: 0x3a3e2c, head: 'beanie', headCol: 0x2c2e26, face: 'goggles', skin: 0xb98a6a, gear: ['mines', 'backpack'], build: 1.0 },
     color: 0xffd23f, primary: 'UMP45', secondary: 'P226', speed: 1.0, armor: 1,
     ability: { key: 'trap', name: 'Mina de Choque', charges: 3, desc: 'Mina de pressão quase invisível no chão. Quem pisa toma 35 de dano, fica atordoado e é revelado para a equipe.' },
     gadget: 'frag', bio: 'Pensa três passos à frente do invasor.',
   },
   {
     id: 'sentinela', name: 'SENTINELA', real: 'Sgt. Ana Kowalczyk', origin: 'EUA · HRT', role: 'Vigilância',
+    look: { camo: 'digital', cols: [[54, 58, 62], [34, 36, 40], [76, 80, 84], [22, 24, 26]], pants: 'same', vest: 'plate', vestCol: 0x23262a, head: 'nvg', headCol: 0x1e2024, face: 'bare', skin: 0xe0bca2, gear: ['antenna', 'tablet'], build: 0.97 },
     color: 0x45ffd2, primary: 'AK12', secondary: 'USP45', speed: 1.0, armor: 0.95,
     ability: { key: 'camera', name: 'Câmera Blindada', charges: 2, desc: 'Fixa uma câmera de visão noturna na parede. Atacantes no campo de visão são marcados para toda a equipe em tempo real.' },
     gadget: 'frag', bio: 'Vê o prédio inteiro sem sair do lugar.',
   },
   {
     id: 'brasa', name: 'BRASA', real: 'Sd. Rafael Quintero', origin: 'México · FES', role: 'Negação de área',
+    look: { camo: 'tiger', cols: [[46, 42, 36], [64, 44, 32], [28, 26, 22], [74, 54, 38]], pants: 'solid', vest: 'rig', vestCol: 0x3a2e26, head: 'gasmask', headCol: 0x2a2826, face: 'gasmask', skin: 0x8a5a3e, gear: ['fueltank'], build: 1.05 },
     color: 0xff7a1a, primary: 'SAIGA', secondary: 'GLOCK', speed: 0.96, armor: 0.9,
     ability: { key: 'fire', name: 'Granada Incendiária', charges: 2, desc: 'Termita que incendeia uma área de 3 m por 10 s. Fecha corredores e expulsa invasores de cobertura.' },
     gadget: 'frag', bio: 'Se não dá pra segurar a porta, ele incendeia ela.',
   },
   {
     id: 'espectro', name: 'ESPECTRO', real: 'Ten. Lars Eriksen', origin: 'Noruega · FSK', role: 'Inteligência',
+    look: { camo: 'arctic', cols: [[150, 156, 162], [110, 116, 124], [190, 194, 198], [70, 76, 84]], pants: 'solid', vest: 'plate', vestCol: 0x2e3238, head: 'helmet', headCol: 0x3a3f46, face: 'skull', skin: 0xe8c8b0, gear: ['dish', 'pouchL'], build: 1.02 },
     color: 0xa36bff, primary: 'P90', secondary: 'P226', speed: 1.04, armor: 1,
     ability: { key: 'heartbeat', name: 'Sensor de Batimentos', charges: 4, desc: 'Varredura cardíaca de 20 m: revela atacantes através de paredes por 4 s para toda a equipe.' },
     gadget: 'frag', bio: 'Ouve um coração acelerado a vinte metros.',

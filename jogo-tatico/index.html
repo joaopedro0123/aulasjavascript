@@ -230,6 +230,101 @@ body.cmd #bl,body.cmd #br,body.cmd #crosshair{display:none}
 #scoreboard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,92vw);display:none;z-index:15;background:rgba(8,11,16,.9);padding:20px;border:1px solid var(--line)}
 #scoreboard.show{display:block}
 @media(max-width:900px){#ops{grid-template-columns:repeat(5,minmax(0,1fr))}.opc b{font-size:18px}.opc small{display:none}.sel-left{width:auto;right:20px;bottom:180px}#squad{grid-template-columns:repeat(2,minmax(0,1fr))}.feat{grid-template-columns:1fr}}
+/* ---------- toque (celular / tablet) ---------- */
+body.touch,body.touch #game canvas{touch-action:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#touch{position:fixed;inset:0;z-index:12;pointer-events:none;display:none;font-family:'Barlow Condensed',sans-serif}
+body.touch.playing #touch{display:block}
+body.touch.cmd #touch .tb:not(.cmd):not(.pause){display:none}
+.tb{position:absolute;pointer-events:auto;touch-action:none;width:60px;height:60px;border-radius:50%;background:rgba(10,14,20,.42);border:1px solid rgba(255,255,255,.28);color:#fff;font:700 14px/1 'Barlow Condensed';letter-spacing:.03em;padding:0;-webkit-tap-highlight-color:transparent;backdrop-filter:blur(3px)}
+.tb.down{background:rgba(255,255,255,.32)}.tb.on{background:rgba(56,225,214,.5);border-color:var(--cmd)}
+.tb.fire{width:82px;height:82px;right:calc(18px + env(safe-area-inset-right));bottom:78px;background:rgba(255,59,48,.45);border-color:rgba(255,120,110,.7);font-size:17px}
+.tb.crouch{right:calc(28px + env(safe-area-inset-right));bottom:14px;width:60px;height:56px;border-radius:28px}
+.tb.melee{right:calc(34px + env(safe-area-inset-right));bottom:172px;width:48px;height:48px;font-size:13px}
+.tb.ads{right:calc(110px + env(safe-area-inset-right));bottom:14px;width:62px;height:62px}
+.tb.reload{right:calc(112px + env(safe-area-inset-right));bottom:88px;width:56px;height:56px;font-size:18px}
+.tb.swap{right:calc(116px + env(safe-area-inset-right));bottom:156px;width:48px;height:48px;font-size:20px}
+.tb.ability{right:calc(186px + env(safe-area-inset-right));bottom:14px;width:66px;height:66px;font-size:12px;border-color:rgba(56,225,214,.7)}
+.tb.gadget{right:calc(190px + env(safe-area-inset-right));bottom:92px;width:56px;height:56px}
+.tb.leanl,.tb.leanr{width:44px;height:44px;top:calc(96px + env(safe-area-inset-top));font-size:16px}
+.tb.leanl{right:calc(76px + env(safe-area-inset-right))}.tb.leanr{right:calc(22px + env(safe-area-inset-right))}
+.tb.sprint{left:calc(206px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:70px;height:40px;border-radius:20px;font-size:13px}
+.tb.fire2{width:54px;height:54px;left:calc(214px + env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom));background:rgba(255,59,48,.35);font-size:13px}
+.tb.cmd,.tb.light,.tb.score,.tb.pause{width:auto;min-width:44px;height:40px;border-radius:20px;padding:0 12px;top:calc(96px + env(safe-area-inset-top));font-size:14px}
+.tb.cmd{left:calc(14px + env(safe-area-inset-left));border-color:var(--cmd);color:var(--cmd)}
+.tb.light{left:calc(112px + env(safe-area-inset-left))}
+.tb.score{left:calc(164px + env(safe-area-inset-left))}
+.tb.pause{left:calc(244px + env(safe-area-inset-left))}
+body.cmd .tb.cmd{top:calc(12px + env(safe-area-inset-top));background:var(--cmd);color:#02191b}
+body.cmd .tb.pause{top:calc(12px + env(safe-area-inset-top));left:auto;right:calc(14px + env(safe-area-inset-right))}
+.tb.interact,.tb.bandage,.tb.takeover{display:none}
+body.t-near .tb.interact{display:block;right:calc(262px + env(safe-area-inset-right));bottom:70px;width:78px;height:78px;background:rgba(255,225,74,.35);border-color:#ffe14a}
+body.t-hurt .tb.bandage{display:block;right:calc(266px + env(safe-area-inset-right));bottom:14px;width:50px;height:50px;font-size:22px;color:#ff8a80}
+body.t-dead .tb{display:none}
+body.t-dead .tb.takeover,body.t-dead .tb.pause,body.t-dead .tb.score{display:block}
+.tb.takeover{left:50%;bottom:26%;transform:translateX(-50%);width:auto;height:54px;border-radius:27px;padding:0 24px;background:rgba(56,225,214,.45);font-size:18px}
+#t-stick{position:absolute;left:calc(46px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:rgba(10,14,20,.2);opacity:.5}
+#t-stick.on{opacity:1;bottom:auto}
+#t-stick i{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.6)}
+body.touch #bl{left:calc(14px + env(safe-area-inset-left));bottom:auto;top:calc(146px + env(safe-area-inset-top));width:330px;transform:scale(.5);transform-origin:left top}
+body.touch #bl .slots,body.touch kbd,body.touch #op-role{display:none}
+body.touch #br{right:auto;left:calc(190px + env(safe-area-inset-left));bottom:auto;top:calc(146px + env(safe-area-inset-top));text-align:left;transform:scale(.5);transform-origin:left top}
+body.touch #radio{left:auto;right:calc(14px + env(safe-area-inset-right));top:calc(146px + env(safe-area-inset-top));max-width:260px;transform:scale(.8);transform-origin:right top;align-items:flex-end}
+body.touch #killfeed{top:auto;bottom:calc(100% - 92px);transform:scale(.75);transform-origin:right bottom;display:none}
+body.touch #compass,body.touch #compass-deg{display:none}
+body.touch #room{top:74px}
+body.touch #cmd{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+body.touch #squad{grid-template-columns:repeat(4,minmax(0,1fr))}
+#rotate{display:none}
+@media (orientation:portrait){body.touch.playing #rotate{display:grid;position:fixed;inset:0;z-index:70;place-content:center;text-align:center;gap:10px;background:rgba(4,6,9,.94);font:700 26px 'Barlow Condensed';padding:24px}}
+#rotate i{font-style:normal;font-size:60px;display:block;animation:rot 1.6s infinite ease-in-out}
+@keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (max-width:900px){.menu-inner{top:auto;bottom:max(18px,env(safe-area-inset-bottom));transform:none;right:24px}.lead,.feat{display:none}.brand{font-size:clamp(40px,11vw,72px)}.tag{margin:8px 0 14px}.btn{min-height:46px;padding:0 18px;font-size:18px}
+  .sel-left{bottom:150px}#ops{bottom:84px}}
+@media (max-height:500px){.menu-inner{top:auto;bottom:14px;transform:none}.lead,.feat,.tag{display:none}.brand{font-size:44px;margin-bottom:10px}
+  .btns{gap:8px}.btn{min-height:44px;font-size:17px;line-height:42px;padding:0 14px}
+  .sel-left{top:10px;bottom:132px;gap:8px}#od-bio,.abbox p{display:none}#od-name{font-size:34px}.kit{gap:2px 12px}
+  .card{padding:14px;gap:10px}.card h2{font-size:30px}.stats b{font-size:22px}.code{font-size:34px}
+  .panel{padding:16px}.panel h2{font-size:32px}}
+/* ---------- conta e multiplayer ---------- */
+#account,#mp{background:rgba(4,6,9,.8);backdrop-filter:blur(6px)}
+.wide{position:absolute;inset:max(3vh,14px) max(3vw,14px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-auto-rows:max-content;align-content:start;align-items:start;gap:18px;overflow:auto;overscroll-behavior:contain}
+.card{background:rgba(10,13,18,.92);border:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.card h2{font:800 40px/1 'Barlow Condensed';margin:0}
+.card h3{font:700 20px/1.1 'Barlow Condensed';margin:0;letter-spacing:.04em;color:var(--dim)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font:600 13px 'Barlow Condensed';letter-spacing:.06em;color:var(--dim)}
+.inp{min-height:46px;padding:0 14px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);font:500 17px 'Barlow',sans-serif;width:100%;user-select:text;-webkit-user-select:text}
+.inp:focus{border-color:var(--cmd);outline:none}
+.inline{display:flex;gap:10px;align-items:stretch}
+.inline .inp{flex:1}
+.msg{min-height:22px;font-size:14px;color:var(--dim)}
+.msg.err{color:#ff7b73}.msg.ok{color:#6dff8a}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#666;margin-right:7px;vertical-align:middle}
+.dot.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}.dot.off{background:#ff4a4a}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats div{border-top:1px solid var(--line);padding-top:6px}
+.stats b{display:block;font:800 28px/1 'Barlow Condensed'}
+.stats span{font-size:13px;color:var(--dim)}
+.xpbar{height:6px;background:var(--line)}.xpbar i{display:block;height:100%;background:var(--red)}
+.list{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:260px}
+.li{display:flex;gap:10px;align-items:center;padding:10px 12px;background:rgba(255,255,255,.04);border:1px solid transparent;text-align:left;min-height:48px}
+button.li:hover{border-color:var(--line)}
+.li b{font:700 18px 'Barlow Condensed'}.li small{color:var(--dim);margin-left:auto;white-space:nowrap}
+.li.win{border-left:3px solid #3ddc84}.li.loss{border-left:3px solid #ff4a4a}
+#acct-chip{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:21;display:none;align-items:center;gap:10px;min-height:44px;padding:0 16px;background:rgba(8,11,16,.75);border:1px solid var(--line);font:700 17px 'Barlow Condensed'}
+body.menu-on #acct-chip{display:flex}
+#acct-chip small{color:var(--dim);font-weight:600}
+.code{font:800 54px/1 'Barlow Condensed';letter-spacing:.12em;color:var(--cmd);user-select:text;-webkit-user-select:text}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pslot{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;margin-bottom:6px;border-left:3px solid var(--c,#555);background:rgba(255,255,255,.04);font-size:15px;min-height:40px;align-items:center}
+.pslot b{font:700 17px 'Barlow Condensed'}.pslot.bot{opacity:.55}.pslot.me{background:rgba(56,225,214,.12)}
+.oppick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.oppick button{min-height:46px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-bottom:3px solid var(--c);font:700 15px 'Barlow Condensed';padding:2px}
+.oppick button.on{background:var(--ink);color:#05070a}
+.oppick button:disabled{opacity:.3;cursor:not-allowed}
+.note{font-size:13px;color:var(--dim)}
+#end-xp{font:700 22px 'Barlow Condensed';color:#6dff8a;margin:6px 0 0}
+@media(max-width:900px){.wide{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.code{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -249,7 +344,9 @@ body.cmd #bl,body.cmd #br,body.cmd #crosshair{display:none}
     <div class="tag">Resgate tático 5 contra 5 · Armazém Corvo, 02:40, chuva forte</div>
     <p class="lead">Um refém, um armazém fortificado e dez operadores de elite. Invada ou defenda, quebre paredes, leia o som através do concreto — e congele o tempo para comandar seu esquadrão como um tático de verdade.</p>
     <div class="btns">
-      <button class="btn primary" id="btn-play">JOGAR</button>
+      <button class="btn primary" id="btn-play">JOGAR CONTRA BOTS</button>
+      <button class="btn primary" id="btn-mp">MULTIPLAYER ONLINE</button>
+      <button class="btn" id="btn-account">CONTA</button>
       <button class="btn" id="btn-help">CONTROLES</button>
     </div>
     <div class="feat">
@@ -305,11 +402,79 @@ body.cmd #bl,body.cmd #br,body.cmd #crosshair{display:none}
   </div>
 </section>
 
+
+<!-- CONTA -->
+<section id="account" class="screen">
+  <div class="wide">
+    <div class="card" id="acc-left">
+      <div class="inline" style="align-items:center"><h2 style="flex:1">CONTA</h2><button class="btn" id="acc-close">VOLTAR</button></div>
+      <div class="note"><span class="dot" id="srv-dot"></span><span id="srv-status">Verificando servidor…</span></div>
+      <div class="field"><label for="srv-url">ENDEREÇO DO SERVIDOR (opcional)</label>
+        <div class="inline"><input class="inp" id="srv-url" placeholder="ex.: http://192.168.0.10:8080" autocomplete="off" spellcheck="false"><button class="btn" id="srv-connect">CONECTAR</button></div>
+      </div>
+      <div id="acc-forms">
+        <div class="seg" id="acc-tabs" style="margin-bottom:14px"><button data-tab="login" class="on">ENTRAR</button><button data-tab="register">CRIAR CONTA</button></div>
+        <form id="acc-form" autocomplete="on" onsubmit="return false">
+          <div class="field"><label for="acc-user" id="acc-user-l">USUÁRIO</label><input class="inp" id="acc-user" name="username" autocomplete="username" maxlength="20" spellcheck="false"></div>
+          <div class="field" id="acc-pass-f" style="margin-top:10px"><label for="acc-pass">SENHA</label><input class="inp" id="acc-pass" name="password" type="password" autocomplete="current-password" maxlength="128"></div>
+          <div class="field" id="acc-pass2-f" style="margin-top:10px;display:none"><label for="acc-pass2">CONFIRMAR SENHA</label><input class="inp" id="acc-pass2" type="password" autocomplete="new-password" maxlength="128"></div>
+          <div class="msg" id="acc-msg" style="margin-top:8px"></div>
+          <div class="btns"><button class="btn primary" id="acc-submit" type="submit">ENTRAR</button></div>
+        </form>
+        <p class="note" id="acc-hint"></p>
+      </div>
+      <div id="acc-profile" style="display:none;flex-direction:column;gap:14px">
+        <div class="inline" style="align-items:flex-end"><div style="flex:1"><h3 id="pf-rank">RECRUTA · NÍVEL 1</h3><h2 id="pf-name">—</h2></div><button class="btn" id="acc-logout">SAIR</button></div>
+        <div><div class="xpbar"><i id="pf-xp"></i></div><div class="note" id="pf-xpt"></div></div>
+        <div class="stats" id="pf-stats"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>ÚLTIMAS PARTIDAS</h3>
+      <div class="list" id="pf-recent"></div>
+      <h3>RANKING</h3>
+      <div class="list" id="leaderboard"></div>
+    </div>
+  </div>
+</section>
+
+<!-- MULTIPLAYER -->
+<section id="mp" class="screen">
+  <div class="wide">
+    <div class="card" id="mp-browse">
+      <div class="inline" style="align-items:center"><h2 style="flex:1">MULTIPLAYER</h2><button class="btn" id="mp-close">VOLTAR</button></div>
+      <div class="note"><span class="dot" id="mp-dot"></span><span id="mp-status">Desconectado</span></div>
+      <div class="field"><label for="mp-name">SEU CODINOME</label><input class="inp" id="mp-name" maxlength="20" spellcheck="false"></div>
+      <div class="field"><label for="mp-room">CRIAR SALA</label><div class="inline"><input class="inp" id="mp-room" maxlength="32" placeholder="Nome da sala"><button class="btn primary" id="mp-create">CRIAR</button></div></div>
+      <div class="field"><label for="mp-code">ENTRAR COM CÓDIGO</label><div class="inline"><input class="inp" id="mp-code" maxlength="8" placeholder="Código" style="text-transform:uppercase" spellcheck="false"><button class="btn" id="mp-join">ENTRAR</button></div></div>
+      <div class="msg" id="mp-msg"></div>
+      <p class="note" id="mp-help"></p>
+    </div>
+    <div class="card" id="mp-rooms-card">
+      <div class="inline" style="align-items:center"><h3 style="flex:1">SALAS ABERTAS</h3><button class="btn" id="mp-refresh">ATUALIZAR</button></div>
+      <div class="list" id="mp-rooms" style="max-height:none"></div>
+    </div>
+    <div class="card" id="mp-lobby" style="display:none;grid-column:1/-1">
+      <div class="inline" style="align-items:center;flex-wrap:wrap"><div style="flex:1"><h3 id="lb-name">SALA</h3><div class="code" id="lb-code">——</div><div class="note">Passe este código para seus amigos. Vagas sem jogador são ocupadas por bots.</div></div>
+        <div class="btns"><button class="btn" id="lb-leave">SAIR DA SALA</button><button class="btn primary" id="lb-start">INICIAR PARTIDA</button></div></div>
+      <div class="teams"><div><h3 style="color:var(--atk)">ATAQUE</h3><div id="lb-atk"></div></div><div><h3 style="color:var(--def)">DEFESA</h3><div id="lb-def"></div></div></div>
+      <div class="inline" style="flex-wrap:wrap;gap:16px">
+        <div><div class="lbl">SEU LADO</div><div class="seg" id="lb-side"><button data-side="atk">ATAQUE</button><button data-side="def">DEFESA</button></div></div>
+        <div id="lb-diff-w"><div class="lbl">BOTS</div><div class="seg" id="lb-diff"><button data-diff="recruta">RECRUTA</button><button data-diff="veterano">VETERANO</button><button data-diff="elite">ELITE</button></div></div>
+      </div>
+      <div><div class="lbl">SEU OPERADOR</div><div class="oppick" id="lb-ops"></div></div>
+      <div class="msg" id="lb-msg"></div>
+    </div>
+  </div>
+</section>
+<button id="acct-chip" type="button"><span class="dot" id="chip-dot"></span><span id="chip-name">Convidado</span><small id="chip-lvl"></small></button>
+
 <!-- FIM DE PARTIDA -->
 <section id="endscreen" class="screen">
   <div class="panel">
     <h2 id="end-title">MISSÃO CUMPRIDA</h2>
     <div id="end-score"></div>
+    <div id="end-xp"></div>
     <table><thead><tr><th>OPERADOR</th><th>LADO</th><th>ABATES</th><th>MORTES</th><th>PRECISÃO</th><th>STATUS</th></tr></thead><tbody id="end-table"></tbody></table>
     <div class="btns" style="margin-top:22px"><button class="btn primary" id="btn-again">NOVA PARTIDA</button></div>
   </div>
@@ -388,7 +553,7 @@ body.cmd #bl,body.cmd #br,body.cmd #crosshair{display:none}
     <div class="cmdhead">
       <h3>MODO COMANDO</h3>
       <div class="energy"><div id="cmd-energy"></div></div>
-      <p>Selecione operadores e clique no mapa · tempo a 12%</p>
+      <p id="cmd-sub">Selecione operadores e clique no mapa · tempo a 12%</p>
     </div>
     <div id="squad"></div>
     <div id="cmdmodes">
@@ -405,6 +570,7 @@ body.cmd #bl,body.cmd #br,body.cmd #crosshair{display:none}
 </div>
 <div id="scoreboard"><table><thead><tr><th>OPERADOR</th><th>LADO</th><th>ABATES</th><th>MORTES</th><th>PRECISÃO</th><th>STATUS</th></tr></thead><tbody id="sb-table"></tbody></table></div>
 <div id="fps"></div>
+<div id="rotate"><i>📱</i>Gire o aparelho para a horizontal</div>
 <script>
 // bússola
 (function(){const s=document.getElementById('compass-strip');const n={0:'N',45:'NE',90:'L',135:'SE',180:'S',225:'SO',270:'O',315:'NO'};let h='';for(let d=-360;d<=720;d+=15){const v=((d%360)+360)%360;h+='<span style="left:'+(d*3)+'px">'+(n[v]||'|')+'</span>';}s.innerHTML=h;})();

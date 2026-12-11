@@ -6,13 +6,44 @@ Você joga com um operador e os outros 9 são bots com IA.
 
 ## Como jogar
 
-Abra `index.html` no navegador (Chrome/Edge/Firefox). Não precisa de servidor: todo o jogo está em `dist/game.js`.
+### Solo contra bots (sem instalar nada)
 
-Para editar o código-fonte (`src/`) e gerar o pacote de novo:
+Abra `index.html` no navegador (Chrome/Edge/Firefox/Safari). Todo o jogo está em `dist/game.js`.
+Sem servidor, seu perfil de convidado (XP, abates, vitórias) fica salvo só neste navegador.
+
+### Online com amigos + contas no banco de dados
+
+O servidor (`server/server.mjs`) entrega o jogo, guarda as contas num banco **SQLite** e cria as salas multiplayer via **WebSocket**. Precisa de Node.js 22.13 ou mais novo.
 
 ```bash
 npm install
 npm run build   # gera dist/game.js
+npm start       # http://localhost:8080 (use PORT=3000 npm start para mudar a porta)
+```
+
+- Abra `http://localhost:8080` e vá em **CONTA** para criar sua conta ou entrar. As senhas são guardadas com hash `scrypt` e sal, nunca em texto puro; a sessão usa um token aleatório que expira em 30 dias.
+- Em **MULTIPLAYER ONLINE**, crie uma sala e passe o código para os amigos, ou entre numa sala aberta. Cada pessoa escolhe lado e operador; as vagas que sobram viram bots. O criador da sala hospeda a simulação.
+- Para jogar pela Internet, hospede o servidor num lugar acessível (uma VPS, Render, Railway, Fly.io…) ou abra a porta no roteador e passe o endereço. Quem abrir o `index.html` local pode apontar para o servidor em **CONTA → Endereço do servidor**.
+- O banco fica em `server/linha-vermelha.db` (mude com `DB_PATH`). Ele guarda usuários, sessões e o histórico de partidas, e é a base do ranking.
+
+### Na página publicada no Claude
+
+Ali o perfil usa sua conta Claude (você só escolhe um codinome). Quem abre o mesmo link pode criar e entrar em salas sem servidor próprio.
+
+### Celular e tablet
+
+Os controles de toque são ativados automaticamente:
+
+- analógico virtual à esquerda (empurre até a borda para correr);
+- arrastar na tela para mirar;
+- botão de fogo que também mira ao arrastar;
+- botões de mira, recarregar, agachar, habilidade, granada, inclinar, Modo Comando e pausa.
+
+Os botões de soltar o refém, de torniquete e de assumir operador só aparecem quando podem ser usados. Jogue com o aparelho na horizontal; no celular os gráficos começam no modo Baixo.
+
+### Desenvolvimento
+
+```bash
 npm run dev     # recompila automaticamente ao salvar
 ```
 
@@ -25,6 +56,12 @@ npm run dev     # recompila automaticamente ao salvar
 - **Destruição** — paredes macias explodem com a carga hidráulica, barricadas quebram a tiros ou coronhadas, janelas estilhaçam, paredes reforçadas só cedem à carga do Trovão.
 
 ## Operadores
+
+Cada operador tem visual próprio: camuflagem real gerada proceduralmente e equipamento exclusivo nas costas e na cintura. Os padrões de camuflagem são multicam, woodland, tigre, digital, urbano, flecktarn, ártico e liso. Também variam:
+
+- o equipamento da cabeça: chapéu boonie, capacete com escudo facial, boné com headset, capuz com visor térmico, shemagh, NVG quádruplo, gorro, máscara de gás e máscara balística;
+- o colete;
+- o porte físico.
 
 | Ataque | Função | Habilidade | Arma |
 |---|---|---|---|
@@ -56,4 +93,9 @@ G granada · V coronhada · X resgatar refém · H torniquete · L lanterna · T
 - `src/models.js` — armas, operadores e refém modelados proceduralmente
 - `src/effects.js` — partículas, decalques, traçantes, cápsulas e destroços
 - `src/audio.js` — sons sintetizados com Web Audio
-- `src/textures.js` — texturas procedurais com mapas de normal
+- `src/textures.js` — texturas procedurais com mapas de normal e camuflagens
+- `src/net.js` — contas (servidor / Claude / convidado) e transporte das salas
+- `src/netgame.js` — partida em rede: o anfitrião simula, os convidados enviam entradas e recebem instantâneos e eventos
+- `src/online.js` — telas de conta, ranking, salas e lobby
+- `src/touch.js` — controles de toque para celular
+- `server/server.mjs` — servidor HTTP + API de contas (SQLite) + salas WebSocket

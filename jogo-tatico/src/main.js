@@ -8,6 +8,8 @@ import { Effects } from './effects.js';
 import { Sound } from './audio.js';
 import { Game } from './game.js';
 import { ATTACKERS, DEFENDERS, WEAPONS } from './data.js';
+import { setupOnline } from './online.js';
+import { setupTouch, isTouch } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -62,7 +64,7 @@ async function boot() {
   const fx = new Effects(scene, T, wmats, world);
   const sound = new Sound();
 
-  let quality = store.get('quality', 'high');
+  let quality = store.get('quality', isTouch ? 'low' : 'high');
   const settings = { sens: store.get('sens', 1), fov: store.get('fov', 78), volume: store.get('volume', 0.8) };
   let post;
   const applyQuality = () => {
@@ -113,7 +115,12 @@ async function boot() {
   let side = store.get('side', 'atk');
   let selOp = 0;
   let difficulty = store.get('difficulty', 'veterano');
-  const show = (id) => { for (const s of ['menu', 'select', 'pause', 'endscreen']) $(s).classList.toggle('show', s === id); document.body.classList.toggle('playing', id === null); };
+  const show = (id) => {
+    for (const s of ['menu', 'select', 'pause', 'endscreen', 'account', 'mp']) $(s).classList.toggle('show', s === id);
+    document.body.classList.toggle('playing', id === null);
+    document.body.classList.toggle('menu-on', id === 'menu');
+  };
+  let matchKind = 'solo';
 
   const renderOps = () => {
     const ops = side === 'atk' ? ATTACKERS : DEFENDERS;
@@ -151,23 +158,44 @@ async function boot() {
   $('btn-help2').onclick = () => { $('help').classList.toggle('show'); };
   $('help').onclick = () => $('help').classList.remove('show');
   $('btn-back').onclick = () => { mode = 'menu'; lineup.clear(); show('menu'); };
-  $('btn-deploy').onclick = () => {
-    sound.init();
+  const enterPlay = (kind) => {
+    matchKind = kind;
     lineup.clear(); spot.intensity = 0;
-    const ops = side === 'atk' ? ATTACKERS : DEFENDERS;
-    game.newMatch(side, ops[selOp].id, difficulty);
+    $('end-xp').textContent = '';
+    $('btn-again').textContent = kind === 'online' ? 'VOLTAR AO LOBBY' : 'NOVA PARTIDA';
+    $('btn-quit').textContent = kind === 'online' ? 'SAIR DA PARTIDA' : 'ABANDONAR PARTIDA';
+    $('btn-resume').textContent = 'CONTINUAR';
     mode = 'play';
     show(null);
     lockPointer();
+    if (isTouch) game.toast('Controles de toque ativos — gire o aparelho na horizontal');
   };
+  $('btn-deploy').onclick = () => {
+    sound.init();
+    const ops = side === 'atk' ? ATTACKERS : DEFENDERS;
+    game.newMatch(side, ops[selOp].id, difficulty);
+    enterPlay('solo');
+  };
+  const toMenu = () => { mode = 'menu'; lineup.clear(); show('menu'); };
+  const cleanupMatch = () => { game.running = false; document.body.classList.remove('cmd'); map.ceilingGroup.visible = true; game.cmd.on = false; resetAgentsVisual(); };
   $('btn-resume').onclick = () => { mode = 'play'; show(null); lockPointer(); };
-  $('btn-quit').onclick = () => { game.running = false; mode = 'menu'; show('menu'); document.body.classList.remove('cmd'); map.ceilingGroup.visible = true; resetAgentsVisual(); };
-  $('btn-again').onclick = () => { mode = 'select'; buildLineup(side); renderOps(); show('select'); resetAgentsVisual(); };
+  $('btn-quit').onclick = () => {
+    cleanupMatch();
+    if (matchKind === 'online') { online.leaveMatch(); mode = 'mp'; show('mp'); } else { mode = 'menu'; show('menu'); }
+  };
+  $('btn-again').onclick = () => {
+    resetAgentsVisual();
+    if (matchKind === 'online') { online.backToLobby(); return; }
+    mode = 'select'; buildLineup(side); renderOps(); show('select');
+  };
   const resetAgentsVisual = () => { if (game.agents) for (const a of game.agents) scene.remove(a.parts.root); game.agents = null; game.hostageModel.root.visible = true; };
 
   game.onMatchEnd = (won) => {
     mode = 'end';
     document.exitPointerLock && document.exitPointerLock();
+    document.body.classList.remove('cmd'); map.ceilingGroup.visible = true;
+    const me = game.playerHome;
+    online.report({ mode: matchKind, side: me.team, operator: me.op.id, won, score: `${game.score.atk}-${game.score.def}`, kills: Math.max(0, me.kills), deaths: me.deaths, headshots: me.hs || 0, rescues: game.rescues || 0, roundsWon: game.score[me.team] });
     $('end-title').textContent = won ? 'MISSÃO CUMPRIDA' : 'MISSÃO FRACASSADA';
     $('end-title').className = won ? 'win' : 'lose';
     $('end-score').textContent = `Ataque ${game.score.atk} × ${game.score.def} Defesa`;
@@ -205,8 +233,17 @@ async function boot() {
   const canvas = renderer.domElement;
   let wantUnlock = false;
   function lockPointer() {
-    try { const r = canvas.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { canvas.requestPointerLock(); } catch { /* ignorado */ } }); } catch { try { canvas.requestPointerLock(); } catch { /* ignorado */ } }
+    if (isTouch) return;
+    const plain = () => { try { const r2 = canvas.requestPointerLock(); if (r2 && r2.catch) r2.catch(() => {}); } catch { /* ignorado */ } };
+    try { const r = canvas.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain); } catch { plain(); }
   }
+  const online = setupOnline({
+    game, sound, show, toMenu, enterPlay,
+    setMode: (m) => { mode = m; }, getMode: () => mode,
+    abortMatch: (reason) => { cleanupMatch(); game.toast(reason); },
+  });
+  setupTouch({ game, canvas, sound, getMode: () => mode, pause: () => { if (mode === 'play') { mode = 'paused'; show('pause'); } } });
+  show('menu');
   game.onCommandToggle = (on) => {
     if (on) { wantUnlock = true; document.exitPointerLock(); }
     else if (mode === 'play') { wantUnlock = false; lockPointer(); }
@@ -217,7 +254,7 @@ async function boot() {
     if (!locked && mode === 'play' && !wantUnlock && !game.cmd.on) { mode = 'paused'; show('pause'); }
   });
   canvas.addEventListener('mousedown', (e) => {
-    if (mode !== 'play') return;
+    if (mode !== 'play' || isTouch) return;
     if (game.cmd.on) {
       game.commandClick((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1, e.button === 2);
       return;
@@ -276,7 +313,7 @@ async function boot() {
     t += dt;
     fpsAcc += dt; fpsN++;
     if (fpsAcc > 0.5) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' fps'; fpsAcc = 0; fpsN = 0; }
-    if (mode === 'play' || (mode === 'paused' && false)) {
+    if (mode === 'play' || (mode === 'paused' && game.net && game.running)) {
       game.update(dt);
     } else {
       // câmera cinematográfica do menu

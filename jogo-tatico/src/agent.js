@@ -82,6 +82,7 @@ export class Agent {
     if (zone === 'arm') this.injury.arm = Math.min(1, this.injury.arm + 0.5);
     if (dmg >= 18 && zone !== 'head') this.bleed = Math.min(2.5, this.bleed + 0.6);
     if (this.isPlayer) g.onPlayerHit(dmg, dirx, dirz);
+    else if (this.remote && g.net) g.net.ui(this.remote, 'onPlayerHit', [dmg, dirx, dirz]);
     else if (from && from.team !== this.team) { this.heard = { x: from.x, z: from.z, t: g.time }; this.reactT = Math.min(this.reactT, 0.15); }
     if (this.hp <= 0) { this.hp = 0; g.kill(this, from, zone === 'head'); return true; }
     return false;

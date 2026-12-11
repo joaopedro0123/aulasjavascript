@@ -389,7 +389,7 @@ export class World {
   }
 
   buildRain() {
-    const N = 9000;
+    const N = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 3500 : 9000;
     const pos = new Float32Array(N * 6);
     this.rainData = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) {

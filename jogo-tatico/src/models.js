@@ -1,5 +1,6 @@
 // Modelos procedurais: armas reais, operadores e refém.
 import * as THREE from 'three';
+import { camoTexture } from './textures.js';
 
 const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 const cyl = (r1, r2, h, m, seg = 12) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m);
@@ -180,57 +181,225 @@ export function makeViewArms(M, sleeveMat) {
 }
 
 // ---------- OPERADORES ----------
+const std = (o) => new THREE.MeshStandardMaterial(o);
+// Materiais exclusivos de cada operador (camuflagem real, colete, pele)
+export function opMaterials(op, team, M) {
+  M._op = M._op || {};
+  if (M._op[op.id]) return M._op[op.id];
+  const L = op.look || {};
+  const atk = team === 'atk';
+  const tex = L.camo ? camoTexture(L.camo, L.cols, op.id.length * 31 + op.id.charCodeAt(0)) : null;
+  const camo = tex ? std({ map: tex.map, normalMap: tex.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.93 }) : (atk ? M.camoTan : M.camoBlack);
+  const pants = L.pants === 'solid' ? std({ color: new THREE.Color(`rgb(${L.cols[3].join(',')})`), roughness: 0.92, normalMap: tex?.normalMap }) : camo;
+  const vest = std({ color: L.vestCol ?? (atk ? 0x6b5d45 : 0x232527), roughness: 0.82, normalMap: tex?.normalMap, normalScale: new THREE.Vector2(0.4, 0.4) });
+  const headMat = std({ color: L.headCol ?? (atk ? 0x5b5240 : 0x1d1f21), roughness: L.head === 'boonie' || L.head === 'beanie' || L.head === 'hood' || L.head === 'shemagh' ? 0.95 : 0.55, metalness: 0.05 });
+  const skin = std({ color: L.skin ?? 0x8a6048, roughness: 0.55 });
+  const accent = std({ color: op.color, emissive: op.color, emissiveIntensity: 0.35, roughness: 0.5 });
+  const glow = new THREE.MeshBasicMaterial({ color: op.color });
+  return (M._op[op.id] = { camo, pants, vest, headMat, skin, accent, glow, L });
+}
+
 export function makeSoldier(op, team, M, W) {
   const atk = team === 'atk';
-  const camo = atk ? M.camoTan : M.camoBlack;
-  const plate = atk ? M.plateTan : M.plateBlack;
-  const helmet = atk ? M.helmetTan : M.helmetBlack;
-  const accent = new THREE.MeshStandardMaterial({ color: op.color, emissive: op.color, emissiveIntensity: 0.35, roughness: 0.5 });
+  const O = opMaterials(op, team, M);
+  const L = O.L;
+  const camo = O.camo, plate = O.vest, accent = O.accent;
   const root = new THREE.Group();
-  const hips = new THREE.Group(); hips.position.y = 0.95; root.add(hips);
+  const body = new THREE.Group(); root.add(body);
+  const b = L.build || 1;
+  body.scale.set(b, 1 + (b - 1) * 0.25, b);
+  const hips = new THREE.Group(); hips.position.y = 0.95; body.add(hips);
   const parts = { root, hips };
-  const mk = (geo, mat, parent, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
-  // pelvis
-  mk(new THREE.BoxGeometry(0.34, 0.18, 0.2), camo, hips, 0, 0, 0);
+  const mk = (geo, mat, parent, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  // pelvis + cinto
+  mk(B(0.34, 0.18, 0.2), O.pants, hips, 0, 0, 0);
+  mk(B(0.36, 0.05, 0.22), M.gunPoly, hips, 0, 0.07, 0);
   // pernas
   const leg = (side) => {
     const thigh = new THREE.Group(); thigh.position.set(side * 0.1, -0.05, 0); hips.add(thigh);
-    mk(new THREE.CapsuleGeometry(0.075, 0.32, 4, 10), camo, thigh, 0, -0.22, 0);
+    mk(new THREE.CapsuleGeometry(0.075, 0.32, 4, 10), O.pants, thigh, 0, -0.22, 0);
     const shin = new THREE.Group(); shin.position.set(0, -0.44, 0); thigh.add(shin);
-    mk(new THREE.CapsuleGeometry(0.065, 0.32, 4, 10), camo, shin, 0, -0.2, 0);
-    mk(new THREE.BoxGeometry(0.11, 0.12, 0.08), plate, shin, 0, -0.02, -0.06); // joelheira
-    mk(new THREE.BoxGeometry(0.11, 0.1, 0.26), M.boot, shin, 0, -0.42, -0.05);
-    // coldre
-    if (side > 0) mk(new THREE.BoxGeometry(0.05, 0.16, 0.08), M.gunPoly, thigh, 0.08, -0.12, 0);
+    mk(new THREE.CapsuleGeometry(0.065, 0.32, 4, 10), O.pants, shin, 0, -0.2, 0);
+    if (L.vest === 'heavy') { mk(B(0.13, 0.3, 0.1), plate, shin, 0, -0.14, -0.05); mk(B(0.15, 0.22, 0.1), plate, thigh, 0, -0.2, -0.06); }
+    else mk(B(0.11, 0.12, 0.08), plate, shin, 0, -0.02, -0.06); // joelheira
+    mk(B(0.11, 0.1, 0.26), M.boot, shin, 0, -0.42, -0.05);
+    if (side > 0) mk(B(0.05, 0.16, 0.08), M.gunPoly, thigh, 0.08, -0.12, 0); // coldre
+    if (side < 0 && (L.gear || []).includes('pouchL')) mk(B(0.05, 0.12, 0.1), plate, thigh, -0.085, -0.16, 0);
     return { thigh, shin };
   };
-  const L = leg(-1), R = leg(1);
-  Object.assign(parts, { thighL: L.thigh, shinL: L.shin, thighR: R.thigh, shinR: R.shin });
+  const Lg = leg(-1), Rg = leg(1);
+  Object.assign(parts, { thighL: Lg.thigh, shinL: Lg.shin, thighR: Rg.thigh, shinR: Rg.shin });
   // tronco
   const torso = new THREE.Group(); torso.position.y = 0.08; hips.add(torso); parts.torso = torso;
   mk(new THREE.CapsuleGeometry(0.17, 0.3, 4, 12), camo, torso, 0, 0.25, 0).scale.set(1.05, 1, 0.75);
-  mk(new THREE.BoxGeometry(0.38, 0.38, 0.27), plate, torso, 0, 0.3, 0); // colete
-  for (let i = 0; i < 3; i++) mk(new THREE.BoxGeometry(0.09, 0.13, 0.06), plate, torso, -0.11 + i * 0.11, 0.2, -0.16); // porta-carregadores
-  mk(new THREE.BoxGeometry(0.2, 0.22, 0.1), plate, torso, 0, 0.3, 0.18); // mochila de hidratação
-  const radio = mk(new THREE.BoxGeometry(0.06, 0.14, 0.05), M.gunPoly, torso, 0.17, 0.42, 0.1);
+  const vest = L.vest || 'plate';
+  if (vest === 'heavy') {
+    mk(B(0.44, 0.46, 0.32), plate, torso, 0, 0.29, 0);
+    mk(B(0.3, 0.16, 0.06), plate, torso, 0, 0.06, -0.15); // proteção de virilha
+    for (const sx of [-1, 1]) { const sh = mk(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), plate, torso, sx * 0.25, 0.47, 0); sh.scale.set(1, 0.8, 1.1); } // ombreiras
+    mk(B(0.34, 0.07, 0.04), M.gunMetal, torso, 0, 0.5, -0.17); // gola
+  } else if (vest === 'rig') {
+    mk(B(0.36, 0.16, 0.2), plate, torso, 0, 0.2, -0.04); // chest rig baixo
+    for (const sx of [-1, 1]) mk(B(0.05, 0.3, 0.26), M.gunPoly, torso, sx * 0.13, 0.4, 0); // alças
+    for (let i = 0; i < 4; i++) mk(B(0.075, 0.12, 0.06), plate, torso, -0.12 + i * 0.08, 0.22, -0.15);
+  } else if (vest === 'medic') {
+    mk(B(0.37, 0.36, 0.26), plate, torso, 0, 0.3, 0);
+    const white = std({ color: 0xe8e8e8, roughness: 0.7 }), red = std({ color: 0xd01818, emissive: 0x400000, roughness: 0.6 });
+    mk(B(0.12, 0.12, 0.01), white, torso, -0.09, 0.34, -0.136);
+    mk(B(0.08, 0.025, 0.012), red, torso, -0.09, 0.34, -0.142);
+    mk(B(0.025, 0.08, 0.012), red, torso, -0.09, 0.34, -0.142);
+    for (let i = 0; i < 2; i++) mk(B(0.08, 0.11, 0.06), plate, torso, 0.06 + i * 0.09, 0.2, -0.16);
+  } else {
+    mk(B(0.38, 0.38, 0.27), plate, torso, 0, 0.3, 0); // colete
+    for (let i = 0; i < 3; i++) mk(B(0.09, 0.13, 0.06), plate, torso, -0.11 + i * 0.11, 0.2, -0.16); // porta-carregadores
+  }
+  const radio = mk(B(0.06, 0.14, 0.05), M.gunPoly, torso, 0.17, 0.42, 0.1);
   radio.add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.3), M.gunPoly)).position.y = 0.2;
-  mk(new THREE.BoxGeometry(0.1, 0.06, 0.02), accent, torso, 0.12, 0.42, -0.14); // emblema operador
+  mk(B(0.1, 0.06, 0.02), accent, torso, 0.12, 0.44, vest === 'heavy' ? -0.165 : -0.14); // emblema operador
+  // equipamento exclusivo nas costas / cintura
+  const G = L.gear || [];
+  const back = (vest === 'heavy' ? 0.17 : 0.14);
+  if (G.includes('charges')) { // cargas de brecha
+    for (let i = 0; i < 2; i++) { mk(B(0.26, 0.12, 0.07), std({ color: 0x55603a, roughness: 0.8 }), torso, 0, 0.22 + i * 0.15, back + 0.04); mk(B(0.03, 0.03, 0.02), accent, torso, 0.09, 0.22 + i * 0.15, back + 0.08); }
+  } else if (G.includes('plates')) { // placas de reforço
+    for (let i = 0; i < 3; i++) mk(B(0.34, 0.44, 0.02), M.gunWorn, torso, 0, 0.3, back + 0.02 + i * 0.025);
+    mk(B(0.36, 0.04, 0.1), M.gunPoly, torso, 0, 0.53, back + 0.04);
+  } else if (G.includes('medpack')) {
+    mk(B(0.26, 0.3, 0.14), std({ color: 0x2a3140, roughness: 0.9 }), torso, 0, 0.3, back + 0.06);
+    mk(B(0.1, 0.03, 0.01), std({ color: 0xd01818 }), torso, 0, 0.36, back + 0.135); mk(B(0.03, 0.1, 0.01), std({ color: 0xd01818 }), torso, 0, 0.36, back + 0.135);
+  } else if (G.includes('fueltank')) { // tanque de combustível
+    const tankM = std({ color: 0x8a2a14, roughness: 0.45, metalness: 0.5 });
+    for (const sx of [-1, 1]) { mk(new THREE.CapsuleGeometry(0.06, 0.32, 4, 12), tankM, torso, sx * 0.07, 0.3, back + 0.07); }
+    mk(new THREE.TorusGeometry(0.06, 0.012, 6, 14, Math.PI), M.gunMetal, torso, 0, 0.52, back + 0.07, Math.PI / 2);
+    const hose = mk(new THREE.TorusGeometry(0.16, 0.012, 6, 16, Math.PI * 0.8), M.gunPoly, torso, 0.16, 0.22, back - 0.02, 0, Math.PI / 2, 0);
+    hose.scale.set(1, 1.2, 1);
+  } else if (G.includes('backpack')) {
+    mk(B(0.3, 0.34, 0.16), plate, torso, 0, 0.3, back + 0.07);
+    mk(B(0.26, 0.1, 0.06), M.gunPoly, torso, 0, 0.14, back + 0.15);
+  } else if (G.includes('dish')) { // sensor de batimentos
+    mk(B(0.22, 0.26, 0.12), plate, torso, 0, 0.3, back + 0.05);
+    const dish = mk(new THREE.SphereGeometry(0.11, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.35), M.gunMetal, torso, 0.14, 0.62, back + 0.04, -0.6, 0, 0.3);
+    dish.material = M.gunWorn;
+    mk(new THREE.SphereGeometry(0.018, 8, 6), O.glow, torso, 0.14, 0.6, back + 0.06);
+  } else if (G.includes('sensors')) { // estacas sísmicas
+    mk(B(0.22, 0.24, 0.1), plate, torso, 0, 0.3, back + 0.04);
+    for (let i = 0; i < 3; i++) { mk(new THREE.CylinderGeometry(0.014, 0.004, 0.32, 6), M.gunMetal, torso, -0.07 + i * 0.07, 0.38, back + 0.1, 0.15); mk(new THREE.SphereGeometry(0.016, 6, 4), O.glow, torso, -0.07 + i * 0.07, 0.55, back + 0.12); }
+  } else if (!G.includes('ghillie')) {
+    mk(B(0.2, 0.22, 0.1), plate, torso, 0, 0.3, back + 0.04); // mochila de hidratação
+  }
+  if (G.includes('antenna')) {
+    const ant = mk(new THREE.CylinderGeometry(0.005, 0.003, 0.7), M.gunPoly, torso, -0.12, 0.75, back + 0.02);
+    mk(new THREE.SphereGeometry(0.012, 6, 4), O.glow, ant, 0, 0.36, 0);
+  }
+  if (G.includes('tablet')) mk(B(0.16, 0.11, 0.015), std({ color: 0x0a1a1a, emissive: op.color, emissiveIntensity: 0.5 }), torso, 0, 0.18, -0.2, -0.5);
+  if (G.includes('canisters')) for (let i = 0; i < 3; i++) mk(new THREE.CylinderGeometry(0.03, 0.03, 0.11, 10), std({ color: 0x5d6470, roughness: 0.5, metalness: 0.4 }), hips, -0.14 + i * 0.07, 0.02, -0.12);
+  if (G.includes('mines')) for (let i = 0; i < 2; i++) mk(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 14), M.gunPoly, hips, -0.17 + i * 0.34, 0.0, 0.06, 0, 0, Math.PI / 2);
+  if (G.includes('toolbelt')) { mk(B(0.08, 0.12, 0.06), M.gunPoly, hips, -0.16, -0.02, -0.06); mk(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), M.gunWorn, hips, 0.17, -0.05, 0.05, 0, 0, 0.1); }
+  if (G.includes('ghillie')) { // tiras de ghillie nos ombros
+    const gm = std({ color: 0x6e5f3e, roughness: 1, side: THREE.DoubleSide });
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; mk(new THREE.PlaneGeometry(0.05, 0.22 + (i % 3) * 0.05), gm, torso, Math.cos(a) * 0.2, 0.44, Math.sin(a) * 0.15 + 0.02, 0.3 * Math.sin(a), a, 0.2); }
+  }
   // braçadeira do time
-  const band = new THREE.MeshStandardMaterial({ color: atk ? 0x2a7cff : 0xd12a2a, emissive: atk ? 0x0a2a88 : 0x550000, emissiveIntensity: 0.6 });
-  // cabeça
+  const band = std({ color: atk ? 0x2a7cff : 0xd12a2a, emissive: atk ? 0x0a2a88 : 0x550000, emissiveIntensity: 0.6 });
+  // ---------- cabeça ----------
   const head = new THREE.Group(); head.position.y = 0.6; torso.add(head); parts.head = head;
-  mk(new THREE.SphereGeometry(0.105, 16, 12), M.balaclava, head, 0, 0.04, 0);
-  mk(new THREE.BoxGeometry(0.17, 0.05, 0.04), M.visor, head, 0, 0.06, -0.09); // óculos balísticos
-  const hel = mk(new THREE.SphereGeometry(0.128, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), helmet, head, 0, 0.065, 0.005);
-  hel.scale.set(1, 0.95, 1.08);
-  mk(new THREE.BoxGeometry(0.04, 0.05, 0.03), M.nvg, head, 0, 0.17, -0.11); // suporte NVG
-  mk(new THREE.BoxGeometry(0.05, 0.03, 0.03), accent, head, 0, 0.19, 0.12); // strobe IFF
-  mk(new THREE.BoxGeometry(0.03, 0.07, 0.08), M.nvg, head, 0.125, 0.04, 0); // fone ativo
-  mk(new THREE.BoxGeometry(0.03, 0.07, 0.08), M.nvg, head, -0.125, 0.04, 0);
+  const hm = O.headMat, face = L.face || 'balaclava', hg = L.head || 'helmet';
+  // rosto
+  const faceMat = face === 'balaclava' || face === 'skull' || face === 'gasmask' ? M.balaclava : O.skin;
+  mk(new THREE.SphereGeometry(0.105, 16, 12), faceMat, head, 0, 0.04, 0);
+  mk(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 10), faceMat, head, 0, -0.06, 0); // pescoço
+  if (face === 'paint') { // pintura facial
+    const pm = std({ color: 0x232a18, roughness: 0.9 });
+    mk(B(0.2, 0.035, 0.03), pm, head, 0, 0.05, -0.085);
+    mk(B(0.03, 0.1, 0.03), pm, head, 0.06, 0.0, -0.088); mk(B(0.03, 0.1, 0.03), pm, head, -0.06, 0.0, -0.088);
+  }
+  if (face === 'bare' || face === 'paint') {
+    mk(B(0.15, 0.03, 0.03), M.visor, head, 0, 0.06, -0.095); // óculos de tiro
+    mk(B(0.03, 0.04, 0.04), O.skin, head, 0, 0.02, -0.1); // nariz
+  }
+  if (face === 'balaclava') mk(B(0.17, 0.05, 0.04), M.visor, head, 0, 0.06, -0.09);
+  if (face === 'goggles') {
+    mk(B(0.19, 0.06, 0.06), M.gunPoly, head, 0, 0.06, -0.08);
+    const lens = std({ color: 0x111111, emissive: op.color, emissiveIntensity: 0.25, metalness: 0.7, roughness: 0.1 });
+    mk(B(0.07, 0.045, 0.01), lens, head, 0.045, 0.06, -0.112); mk(B(0.07, 0.045, 0.01), lens, head, -0.045, 0.06, -0.112);
+    mk(new THREE.TorusGeometry(0.108, 0.01, 6, 20), M.gunPoly, head, 0, 0.06, 0, Math.PI / 2);
+  }
+  if (face === 'thermal') { // visor térmico monocular
+    mk(B(0.17, 0.05, 0.04), M.visor, head, 0, 0.06, -0.09);
+    const tube = mk(new THREE.CylinderGeometry(0.022, 0.026, 0.09, 12), M.nvg, head, 0.04, 0.07, -0.14, Math.PI / 2);
+    mk(new THREE.CircleGeometry(0.02, 12), O.glow, tube, 0, -0.046, 0, Math.PI / 2);
+  }
+  if (face === 'gasmask') {
+    const gm = std({ color: 0x1c1c1c, roughness: 0.6 });
+    mk(new THREE.SphereGeometry(0.11, 16, 10, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.5), gm, head, 0, 0.03, -0.01, 0, 0, 0).scale.set(1, 1, 1.12);
+    const lensM = std({ color: 0x331208, emissive: 0xff5a10, emissiveIntensity: 0.35, metalness: 0.6, roughness: 0.1 });
+    for (const sx of [-1, 1]) mk(new THREE.CylinderGeometry(0.032, 0.032, 0.02, 14), lensM, head, sx * 0.045, 0.065, -0.1, Math.PI / 2);
+    mk(new THREE.CylinderGeometry(0.04, 0.045, 0.07, 14), M.gunWorn, head, 0, -0.03, -0.13, Math.PI / 2 - 0.3); // filtro
+  }
+  if (face === 'skull') { // máscara de placa balística
+    const sm = std({ color: 0xc8c6c0, roughness: 0.4, metalness: 0.2 });
+    mk(new THREE.SphereGeometry(0.108, 16, 10, -Math.PI * 0.8, Math.PI * 0.6 + Math.PI, Math.PI * 0.25, Math.PI * 0.55), sm, head, 0, 0.03, -0.004, 0, Math.PI, 0);
+    const eye = std({ color: 0x050505, emissive: op.color, emissiveIntensity: 0.9 });
+    for (const sx of [-1, 1]) mk(B(0.045, 0.02, 0.01), eye, head, sx * 0.04, 0.06, -0.11);
+  }
+  // cobertura da cabeça
+  const helmetShell = () => { const h = mk(new THREE.SphereGeometry(0.128, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hm, head, 0, 0.065, 0.005); h.scale.set(1, 0.95, 1.08); return h; };
+  if (hg === 'helmet' || hg === 'nvg' || hg === 'faceshield') {
+    helmetShell();
+    for (const sx of [-1, 1]) mk(B(0.012, 0.03, 0.12), M.gunMetal, head, sx * 0.128, 0.1, 0.0); // trilhos ARC
+    mk(B(0.03, 0.07, 0.08), M.nvg, head, 0.125, 0.04, 0); mk(B(0.03, 0.07, 0.08), M.nvg, head, -0.125, 0.04, 0); // fones
+    mk(B(0.05, 0.03, 0.03), accent, head, 0, 0.19, 0.12); // strobe IFF
+  }
+  if (hg === 'helmet') mk(B(0.04, 0.05, 0.03), M.nvg, head, 0, 0.17, -0.11);
+  if (hg === 'nvg') { // NVG quádruplo abaixado parcialmente
+    mk(B(0.05, 0.04, 0.04), M.nvg, head, 0, 0.17, -0.12);
+    const q = new THREE.Group(); q.position.set(0, 0.13, -0.16); q.rotation.x = -0.9; head.add(q);
+    const lens = std({ color: 0x0a1a0a, emissive: 0x30ff60, emissiveIntensity: 0.8 });
+    [-0.045, -0.015, 0.015, 0.045].forEach((x, i) => { const t = mk(new THREE.CylinderGeometry(0.014, 0.016, 0.07, 10), M.nvg, q, x, 0, 0, Math.PI / 2, 0, (i - 1.5) * 0.12); mk(new THREE.CircleGeometry(0.013, 10), lens, t, 0, -0.036, 0, Math.PI / 2); });
+  }
+  if (hg === 'faceshield') { // escudo facial balístico
+    const shield = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 10, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.32, Math.PI * 0.4), new THREE.MeshPhysicalMaterial({ color: 0x1a2228, metalness: 0.3, roughness: 0.05, transmission: 0.1, transparent: true, opacity: 0.75, clearcoat: 1 }));
+    shield.rotation.y = Math.PI; shield.position.set(0, 0.04, -0.01); head.add(shield);
+    mk(B(0.26, 0.02, 0.05), M.gunMetal, head, 0, 0.13, -0.1);
+  }
+  if (hg === 'boonie') {
+    mk(new THREE.CylinderGeometry(0.1, 0.115, 0.1, 16), hm, head, 0, 0.13, 0);
+    mk(new THREE.CylinderGeometry(0.2, 0.2, 0.012, 20), hm, head, 0, 0.09, 0).rotation.z = 0.05;
+    mk(new THREE.CylinderGeometry(0.117, 0.117, 0.025, 16), std({ color: 0x3a3a26, roughness: 1 }), head, 0, 0.1, 0);
+    mk(B(0.03, 0.07, 0.08), M.nvg, head, -0.115, 0.03, 0); // fone único
+  }
+  if (hg === 'cap') {
+    mk(new THREE.SphereGeometry(0.115, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hm, head, 0, 0.08, 0);
+    mk(B(0.16, 0.012, 0.1), hm, head, 0, 0.09, -0.13);
+    mk(B(0.04, 0.025, 0.002), accent, head, 0, 0.14, -0.111);
+    mk(new THREE.TorusGeometry(0.12, 0.008, 6, 16, Math.PI), M.gunPoly, head, 0, 0.06, 0, 0, Math.PI / 2, 0); // arco do headset
+    mk(B(0.035, 0.07, 0.07), M.nvg, head, 0.12, 0.04, 0); mk(B(0.035, 0.07, 0.07), M.nvg, head, -0.12, 0.04, 0);
+    mk(new THREE.CylinderGeometry(0.004, 0.004, 0.1), M.gunPoly, head, 0.09, -0.0, -0.07, 0.3, 0, 1.2); // microfone
+  }
+  if (hg === 'hood') {
+    const hood = mk(new THREE.SphereGeometry(0.135, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hm, head, 0, 0.03, 0.025);
+    hood.scale.set(1.02, 1.12, 1.12);
+    mk(new THREE.ConeGeometry(0.16, 0.2, 12, 1, true), hm, head, 0, -0.08, 0.04);
+  }
+  if (hg === 'beanie') {
+    const bn = mk(new THREE.SphereGeometry(0.114, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hm, head, 0, 0.075, 0.005); bn.scale.y = 1.15;
+    mk(new THREE.CylinderGeometry(0.117, 0.117, 0.04, 16), hm, head, 0, 0.085, 0.005);
+  }
+  if (hg === 'shemagh') {
+    const sm = std({ color: 0xb4a07c, roughness: 1, map: camoTexture('digital', [[180, 160, 124], [150, 130, 96], [196, 180, 146], [120, 100, 70]], 77).map });
+    const wrap = mk(new THREE.SphereGeometry(0.122, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), sm, head, 0, 0.055, 0.0); wrap.scale.set(1, 1.1, 1.05);
+    mk(new THREE.CylinderGeometry(0.1, 0.12, 0.12, 14), sm, head, 0, -0.04, 0); // cobre a boca
+    mk(B(0.12, 0.14, 0.03), sm, head, 0, -0.02, 0.12, 0.3);
+  }
+  if (hg === 'gasmask') {
+    const hood = mk(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hm, head, 0, 0.07, 0.01); hood.scale.set(1, 1, 1.08);
+    for (const sx of [-1, 1]) mk(B(0.012, 0.02, 0.17), M.gunPoly, head, sx * 0.112, 0.06, 0.0); // tiras
+  }
   // braços + arma num pivô de mira
   const aim = new THREE.Group(); aim.position.y = 0.42; torso.add(aim); parts.aim = aim;
-  const limb = (a, b, r, mat) => {
-    const d = new THREE.Vector3().subVectors(b, a);
+  const limb = (a, b2, r, mat) => {
+    const d = new THREE.Vector3().subVectors(b2, a);
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 4, 8), mat);
     m.position.copy(a).addScaledVector(d, 0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
@@ -242,6 +411,7 @@ export function makeSoldier(op, team, M, W) {
   const sL = new THREE.Vector3(-0.21, 0.02, 0.02), eL = new THREE.Vector3(-0.17, -0.18, -0.28), hL = new THREE.Vector3(-0.01, -0.08, -0.52);
   limb(sR, eR, 0.06, camo); limb(eR, hR, 0.05, camo);
   limb(sL, eL, 0.06, camo); limb(eL, hL, 0.05, camo);
+  if (vest === 'heavy') for (const [s0, e0] of [[sR, eR], [sL, eL]]) limb(s0.clone().lerp(e0, 0.15), s0.clone().lerp(e0, 0.6), 0.072, plate);
   const bandM = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.06, 10), band);
   bandM.position.copy(sL).lerp(eL, 0.35); bandM.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(eL, sL).normalize()); aim.add(bandM);
   const bandR = bandM.clone(); bandR.position.copy(sR).lerp(eR, 0.35); bandR.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(eR, sR).normalize()); aim.add(bandR);
@@ -249,7 +419,7 @@ export function makeSoldier(op, team, M, W) {
   // arma
   const wmount = new THREE.Group(); wmount.position.set(0.06, -0.06, -0.22); aim.add(wmount); parts.wmount = wmount;
   parts.setWeapon = (key) => {
-    while (wmount.children.length) wmount.remove(wmount.children[0]);
+    while (wmount.children.length > (parts.cone ? 1 : 0)) wmount.remove(wmount.children.find((c) => c !== parts.cone));
     const wm = makeWeapon(key, W, M);
     wm.group.scale.setScalar(1.1);
     wmount.add(wm.group);
