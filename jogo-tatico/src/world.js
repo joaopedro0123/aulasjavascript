@@ -7,6 +7,10 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ROOMS, WALL_H, SPOTS, worldUV } from './map.js';
+import { ceilingTileTexture } from './textures.js';
+import { mergeStatic } from './merge.js';
+import { buildDetails } from './decor.js';
+import { buildProp } from './props.js';
 
 export function makeWorldMaterials(T) {
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -50,6 +54,37 @@ export function makeWorldMaterials(T) {
     extraction: new THREE.MeshBasicMaterial({ color: 0x3cff9a, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }),
   };
   for (const k of ['crate', 'plank']) { M[k].map = T.crate.map; }
+  // acabamentos internos
+  M.paint = tex(T.drywall, { normalScale: new THREE.Vector2(0.4, 0.4), vertexColors: true });
+  M.skirting = std({ color: 0x3a2e24, roughness: 0.55 });
+  M.curb = tex(T.concrete, { color: 0x7a7874 });
+  M.wainscot = tex(T.wood, { color: 0x8a6a4c, envMapIntensity: 0.8 });
+  M.walltile = tex(T.tiles, { envMapIntensity: 1.2, color: 0xdfe9e4 });
+  const ct = ceilingTileTexture();
+  M.ceilTile = std({ map: ct.map, normalMap: ct.normalMap, roughness: 0.95 });
+  // materiais extras de decoração
+  M.paper = std({ color: 0xe8e4d8, roughness: 0.9, side: THREE.DoubleSide });
+  M.plasticWhite = std({ color: 0xd8d8d4, roughness: 0.4 });
+  M.plasticBlue = std({ color: 0x2a5a9a, roughness: 0.5 });
+  M.plasticRed = std({ color: 0xa81c1c, roughness: 0.45 });
+  M.plasticYellow = std({ color: 0xd8a810, roughness: 0.45 });
+  M.orange = std({ color: 0xff5a10, roughness: 0.5 });
+  M.chrome = std({ color: 0xcfd2d6, metalness: 1, roughness: 0.15 });
+  M.steel = std({ color: 0x9a9da2, metalness: 0.85, roughness: 0.35 });
+  M.rust = std({ color: 0x6a3a22, metalness: 0.4, roughness: 0.8 });
+  M.leaf = std({ color: 0x2f5a26, roughness: 0.8, side: THREE.DoubleSide });
+  M.soil = std({ color: 0x2a1e14, roughness: 1 });
+  M.leather = std({ color: 0x1c1512, roughness: 0.5 });
+  M.fabricBlue = std({ color: 0x24324a, roughness: 1 });
+  M.mattress = std({ color: 0x9a9280, roughness: 1 });
+  M.sandbag = tex(T.crate, { color: 0x9a8a62, roughness: 1 });
+  M.pallet = tex(T.wood, { color: 0x9a7a52 });
+  M.tape = std({ color: 0xf2c200, roughness: 0.6, side: THREE.DoubleSide });
+  M.trash = std({ color: 0x111214, roughness: 0.25, metalness: 0.1 });
+  M.stain = std({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false, roughness: 0.2 });
+  M.water = new THREE.MeshPhysicalMaterial({ color: 0x0a0c10, roughness: 0.02, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false, clearcoat: 1 });
+  M.ledYellow = new THREE.MeshBasicMaterial({ color: 0xffc020 });
+  M.wallLamp = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
   return M;
 }
 
@@ -74,6 +109,7 @@ export class World {
     this.nextLightning = 6 + Math.random() * 10;
     this.buildProps();
     this.buildDecor();
+    buildDetails(this);
     this.buildLights();
     this.buildSky();
     this.buildRain();
@@ -91,101 +127,8 @@ export class World {
     for (const p of this.map.props) {
       const w = p.x1 - p.x0 + 1, d = p.z1 - p.z0 + 1, cx = p.x0 + w / 2, cz = p.z0 + d / 2;
       const g = new THREE.Group();
-      switch (p.kind) {
-        case 'crate': {
-          for (let i = 0; i < w * d; i++) {
-            const c = this.box(0.95, 0.95, 0.95, M.crate);
-            c.position.set((i % w) - (w - 1) / 2, 0.475, Math.floor(i / w) - (d - 1) / 2); c.rotation.y = (Math.random() - 0.5) * 0.2; g.add(c);
-            const band = this.box(0.97, 0.06, 0.97, M.metalDark); band.position.copy(c.position); band.position.y = 0.2; g.add(band);
-          }
-          if (Math.random() > 0.4) { const s = this.box(0.6, 0.45, 0.6, M.crate); s.position.set(0.1, 1.18, 0); s.rotation.y = 0.5; g.add(s); }
-          break;
-        }
-        case 'table': case 'desk': {
-          const top = this.box(w - 0.1, 0.05, d - 0.1, p.kind === 'desk' ? M.wood : M.metalDark); top.position.y = 0.76; g.add(top);
-          for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = this.box(0.05, 0.74, 0.05, M.metalDark); l.position.set(sx * (w / 2 - 0.12), 0.37, sz * (d / 2 - 0.12)); g.add(l); }
-          if (p.kind === 'desk') {
-            for (let i = 0; i < w; i++) {
-              const mon = this.box(0.55, 0.34, 0.04, M.blackPlastic); mon.position.set(i - (w - 1) / 2, 1.0, 0.15); g.add(mon);
-              const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.29), M.screen); sc.position.set(i - (w - 1) / 2, 1.0, 0.128); sc.rotation.y = Math.PI; g.add(sc);
-              const st = this.box(0.05, 0.22, 0.05, M.blackPlastic); st.position.set(i - (w - 1) / 2, 0.86, 0.18); g.add(st);
-            }
-          } else {
-            // laptop, rádio e mapa da operação dos sequestradores
-            const lap = this.box(0.35, 0.02, 0.25, M.blackPlastic); lap.position.set(-0.3, 0.8, 0); g.add(lap);
-            const lsc = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.22), M.screen); lsc.position.set(-0.3, 0.92, 0.12); lsc.rotation.x = -0.3; g.add(lsc);
-            const rad = this.box(0.08, 0.2, 0.06, M.blackPlastic); rad.position.set(0.4, 0.88, 0.1); g.add(rad);
-          }
-          break;
-        }
-        case 'car': {
-          const body = this.box(2.0, 0.7, 4.2, M.carRed); body.position.y = 0.55; g.add(body);
-          const cab = this.box(1.75, 0.55, 2.2, M.darkGlass); cab.position.set(0, 1.15, 0.2); g.add(cab);
-          const roofc = this.box(1.7, 0.06, 1.9, M.carRed); roofc.position.set(0, 1.44, 0.25); g.add(roofc);
-          for (const [sx, sz] of [[-1, -1.35], [1, -1.35], [-1, 1.35], [1, 1.35]]) {
-            const t = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.25, 18), M.tire); t.rotation.z = Math.PI / 2; t.position.set(sx * 0.92, 0.34, sz); t.castShadow = true; g.add(t);
-            const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10), M.metal); rim.rotation.z = Math.PI / 2; rim.position.copy(t.position); g.add(rim);
-          }
-          for (const sx of [-0.7, 0.7]) { const hl = this.box(0.35, 0.12, 0.05, M.tubeWarm); hl.position.set(sx, 0.7, -2.1); g.add(hl); const tl = this.box(0.35, 0.1, 0.05, M.redLight); tl.position.set(sx, 0.7, 2.1); g.add(tl); }
-          break;
-        }
-        case 'rack': {
-          for (let i = 0; i < w; i++) {
-            const r = this.box(0.9, 2.05, 0.95, M.blackPlastic); r.position.set(i - (w - 1) / 2, 1.025, 0); g.add(r);
-            for (let k = 0; k < 14; k++) {
-              const led = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.015), Math.random() > 0.85 ? M.ledRed : M.led);
-              led.position.set(i - (w - 1) / 2 - 0.3 + Math.random() * 0.6, 0.25 + k * 0.12, 0.48);
-              g.add(led);
-              this.leds.push(led);
-              const led2 = led.clone(); led2.position.z = -0.48; led2.rotation.y = Math.PI; g.add(led2); this.leds.push(led2);
-            }
-          }
-          break;
-        }
-        case 'shelf': {
-          const len = Math.max(w, d), alongZ = d > w;
-          for (let lvl = 0; lvl < 4; lvl++) {
-            const sh = this.box(alongZ ? 0.9 : len - 0.05, 0.04, alongZ ? len - 0.05 : 0.9, M.metalDark); sh.position.y = 0.15 + lvl * 0.62; g.add(sh);
-            for (let k = 0; k < len * 2; k++) if (Math.random() > 0.3) {
-              const s = 0.3 + Math.random() * 0.25;
-              const b = this.box(s, s * 0.8, s, M.cardboard);
-              const off = -len / 2 + 0.3 + k * 0.5;
-              b.position.set(alongZ ? (Math.random() - 0.5) * 0.3 : off, 0.17 + lvl * 0.62 + s * 0.4, alongZ ? off : (Math.random() - 0.5) * 0.3);
-              b.rotation.y = Math.random() * 0.4; g.add(b);
-            }
-          }
-          for (const s of [-1, 1]) for (const e of [-1, 1]) { const post = this.box(0.05, 2.2, 0.05, M.metalDark); post.position.set(alongZ ? s * 0.42 : e * (len / 2 - 0.05), 1.1, alongZ ? e * (len / 2 - 0.05) : s * 0.42); g.add(post); }
-          break;
-        }
-        case 'counter': case 'kitchen': {
-          const c = this.box(w - 0.02, 0.95, d - 0.1, p.kind === 'counter' ? M.wood : M.metal); c.position.y = 0.475; g.add(c);
-          const top = this.box(w, 0.05, d, p.kind === 'counter' ? M.marble : M.concrete); top.position.y = 0.97; g.add(top);
-          if (p.kind === 'counter') { const pc = this.box(0.5, 0.35, 0.05, M.blackPlastic); pc.position.set(0, 1.18, 0); g.add(pc); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.3), M.screen); sc.position.set(0, 1.18, 0.03); g.add(sc); }
-          break;
-        }
-        case 'pillar': { const c = this.box(0.8, WALL_H, 0.8, M.concrete); c.position.y = WALL_H / 2; worldUV(c.geometry, 2); g.add(c); break; }
-        case 'sofa': { const s = this.box(w - 0.1, 0.45, 0.9, M.fabric); s.position.y = 0.3; g.add(s); const b = this.box(w - 0.1, 0.5, 0.2, M.fabric); b.position.set(0, 0.7, 0.35); g.add(b); break; }
-        case 'van': {
-          const alongX = w > d;
-          const vg = new THREE.Group();
-          const body = this.box(2.1, 1.9, 4.8, M.vanWhite); body.position.y = 1.25; vg.add(body);
-          const stripe = this.box(2.12, 0.35, 4.82, M.vanBlack); stripe.position.y = 1.0; vg.add(stripe);
-          const ws = this.box(1.9, 0.7, 0.05, M.darkGlass); ws.position.set(0, 1.75, -2.41); vg.add(ws);
-          for (const [sx, sz] of [[-1, -1.6], [1, -1.6], [-1, 1.6], [1, 1.6]]) {
-            const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 18), M.tire); t.rotation.z = Math.PI / 2; t.position.set(sx * 1.0, 0.4, sz); t.castShadow = true; vg.add(t);
-          }
-          const bar = this.box(1.4, 0.12, 0.3, M.blackPlastic); bar.position.set(0, 2.26, -1.8); vg.add(bar);
-          const r = this.box(0.6, 0.12, 0.28, M.redLight); r.position.set(-0.4, 2.32, -1.8); vg.add(r);
-          const b = this.box(0.6, 0.12, 0.28, M.blueLight); b.position.set(0.4, 2.32, -1.8); vg.add(b);
-          this.policeLights.push({ r, b });
-          for (const sx of [-0.75, 0.75]) { const hl = this.box(0.3, 0.18, 0.05, M.tubeOn); hl.position.set(sx, 0.85, -2.42); vg.add(hl); }
-          vg.rotation.y = alongX ? Math.PI / 2 + (p.x0 > 20 ? Math.PI : 0) : 0;
-          g.add(vg);
-          break;
-        }
-        case 'barrier': { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 0.95, 4, 1), M.concrete); b.scale.set(1, 1, 2.6); b.rotation.y = Math.PI / 4; b.position.y = 0.475; b.castShadow = true; const s = this.box(0.15, 0.95, 1.6, M.concrete); s.position.y = 0.475; g.add(s, b); break; }
-        case 'dumpster': { const b = this.box(w - 0.1, 1.3, d - 0.1, M.green); b.position.y = 0.7; g.add(b); const l = this.box(w, 0.06, d, M.green); l.position.set(0, 1.4, 0); l.rotation.x = 0.12; g.add(l); break; }
-      }
+      buildProp(this, p, g);
+      mergeStatic(g, { deep: true });
       this.add(g, cx, 0, cz);
     }
     // zona de extração

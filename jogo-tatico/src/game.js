@@ -63,8 +63,8 @@ export class Game {
     while (this.vm.children.length) this.vm.remove(this.vm.children[0]);
     const wkey = agent.weapon.key;
     const wm = makeWeapon(wkey, WEAPONS, this.mats, { view: true });
-    const sleeve = opMaterials(agent.op, agent.team, this.mats).camo;
-    const arms = makeViewArms(this.mats, sleeve);
+    const om = opMaterials(agent.op, agent.team, this.mats);
+    const arms = makeViewArms(this.mats, om.camo, om);
     const holder = new THREE.Group();
     holder.add(wm.group);
     if (WEAPONS[wkey].type === 'pistol') { arms.position.set(0, -0.03, 0.06); arms.scale.setScalar(0.9); }

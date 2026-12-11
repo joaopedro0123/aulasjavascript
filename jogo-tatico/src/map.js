@@ -40,6 +40,36 @@ export const SPOTS = {
   breachWall: { x: 15, z: 7 }, // parede macia entre garagem e cativeiro
 };
 
+// Acabamento de parede por cômodo: cor da tinta, rodapé, lambri/azulejo
+const FINISH = {
+  'Garagem': { paint: 0xb3b0a8, skirt: 'curb' },
+  'Cativeiro': { paint: 0x9c8f72, skirt: 'curb', stain: 1 },
+  'Escritório': { paint: 0xc2ccd6, skirt: 'wood', rail: 1 },
+  'Corredor': { paint: 0xd6cbb4, skirt: 'wood', rail: 1 },
+  'Depósito': { paint: 0xaeb6a6, skirt: 'curb' },
+  'Recepção': { paint: 0xe4d6ba, skirt: 'wood', wainscot: 1 },
+  'Cozinha': { paint: 0xd4e2da, skirt: 'wood', tiles: 1 },
+};
+const _c = new THREE.Color();
+function paintGeo(geo, hex, grime = 0.72) {
+  _c.set(hex);
+  const p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const y = p.getY(i), k = grime + (1 - grime) * Math.min(1, y / 1.4);
+    col[i * 3] = _c.r * k; col[i * 3 + 1] = _c.g * k; col[i * 3 + 2] = _c.b * k;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+// Peça de acabamento colada numa face de parede (fx,fz = normal da face)
+function trimGeo(x, z, fx, fz, y0, h, t, scale = 1.5) {
+  const g = new THREE.BoxGeometry(1.0, h, t);
+  g.rotateY(Math.atan2(fx, fz));
+  g.translate(x + 0.5 + fx * (0.5 + t / 2), y0 + h / 2, z + 0.5 + fz * (0.5 + t / 2));
+  worldUV(g, scale);
+  return g;
+}
+
 export class GameMap {
   constructor() {
     this.type = new Uint8Array(W * H);
@@ -119,6 +149,15 @@ export class GameMap {
     prop(18, 27, 18, 27, 1.0, 'barrier'); prop(25, 27, 25, 27, 1.0, 'barrier'); prop(8, 26, 8, 26, 1.0, 'barrier'); prop(36, 27, 36, 27, 1.0, 'barrier');
     prop(2, 10, 3, 11, 1.5, 'dumpster'); prop(41, 16, 41, 17, 1.5, 'dumpster');
     prop(41, 26, 42, 26, 1.0, 'crate'); prop(6, 30, 6, 30, 1.0, 'barrier');
+    // mobiliário extra (detalhe + cobertura)
+    prop(7, 4, 9, 4, 0.95, 'workbench'); prop(6, 11, 6, 11, 0.9, 'tires'); prop(14, 4, 14, 4, 1.15, 'toolcab');
+    prop(28, 4, 29, 4, 1.35, 'filing'); prop(37, 11, 37, 11, 1.3, 'cooler');
+    prop(37, 16, 37, 16, 1.95, 'fridge'); prop(35, 22, 36, 22, 0.78, 'dining');
+    prop(6, 16, 6, 16, 0.6, 'pallets'); prop(14, 16, 14, 16, 1.2, 'pallets');
+    prop(16, 16, 16, 16, 1.2, 'plant'); prop(26, 16, 26, 16, 1.2, 'plant'); prop(16, 23, 16, 23, 1.2, 'plant'); prop(26, 23, 26, 23, 1.2, 'plant');
+    prop(39, 11, 39, 12, 1.1, 'ac'); prop(4, 20, 4, 21, 1.1, 'ac');
+    prop(16, 27, 16, 27, 0.75, 'sandbags'); prop(27, 27, 27, 27, 0.75, 'sandbags');
+    prop(43, 21, 43, 22, 1.4, 'generator');
   }
 
   isWalk(x, z) {
@@ -297,6 +336,7 @@ export class GameMap {
     scene.add(this.group);
     scene.add(this.ceilingGroup);
     const drywallGeo = [], brickGeo = [], boundGeo = [];
+    this.trim = {};
     const interiorSide = (x, z) => this.inb(x, z) && this.roof[this.idx(x, z)] && this.isInteriorCell(x, z);
     // paredes duras estáticas (faces visíveis apenas)
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
@@ -313,9 +353,31 @@ export class GameMap {
       this.group.add(m);
       return m;
     };
-    add(drywallGeo, mats.drywall);
+    add(drywallGeo, mats.paint);
     add(brickGeo, mats.brick);
     add(boundGeo, mats.container);
+    // batentes e vergas nas passagens internas
+    const frame = this.trim.skirting || (this.trim.skirting = []), lintels = [];
+    const wallish = (t) => t === C.SOFT || t === C.HARD || t === C.REINF || t === C.BARRICADE;
+    for (let z = 4; z < 24; z++) for (let x = 6; x < 38; x++) {
+      if (this.get(x, z) !== C.FLOOR) continue;
+      const alongX = wallish(this.get(x - 1, z)) && wallish(this.get(x + 1, z));
+      const alongZ = wallish(this.get(x, z - 1)) && wallish(this.get(x, z + 1));
+      if (!alongX && !alongZ) continue;
+      const box = (w, h, d, px, py, pz) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(px, py, pz); worldUV(g, 1.5); return g; };
+      const top = 2.25;
+      if (alongX) {
+        frame.push(box(0.07, top, 1.06, x + 0.035, top / 2, z + 0.5), box(0.07, top, 1.06, x + 0.965, top / 2, z + 0.5), box(1, 0.08, 1.06, x + 0.5, top + 0.04, z + 0.5));
+        const l = box(1, WALL_H - top, 1, x + 0.5, top + (WALL_H - top) / 2, z + 0.5); lintels.push(paintGeo(l, 0xd8d0c0, 1));
+      } else {
+        frame.push(box(1.06, top, 0.07, x + 0.5, top / 2, z + 0.035), box(1.06, top, 0.07, x + 0.5, top / 2, z + 0.965), box(1.06, 0.08, 1, x + 0.5, top + 0.04, z + 0.5));
+        const l = box(1, WALL_H - top, 1, x + 0.5, top + (WALL_H - top) / 2, z + 0.5); lintels.push(paintGeo(l, 0xd8d0c0, 1));
+      }
+      this.doorways = this.doorways || []; this.doorways.push([x, z, alongX]);
+    }
+    add(lintels, mats.paint);
+    for (const [k, list] of Object.entries(this.trim)) add(list, mats[k], false);
+    this.trim = null;
     // paredes macias (individuais, destrutíveis)
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
       const t = this.get(x, z);
@@ -345,6 +407,21 @@ export class GameMap {
     // teto e telhado
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(34, 22), mats.ceiling);
     ceil.rotation.x = Math.PI / 2; ceil.position.set(22, WALL_H, 14);
+    for (const r of ROOMS) {
+      const w = r.x1 - r.x0 + 1, d = r.z1 - r.z0 + 1;
+      const tiles = ['Escritório', 'Recepção', 'Cozinha', 'Corredor'].includes(r.name);
+      const g = new THREE.PlaneGeometry(w, d); g.rotateX(Math.PI / 2); g.translate(r.x0 + w / 2, WALL_H - 0.004, r.z0 + d / 2); worldUV(g, tiles ? 1.2 : 3);
+      const cm = new THREE.Mesh(g, tiles ? mats.ceilTile : mats.ceiling); cm.receiveShadow = true; this.ceilingGroup.add(cm);
+      if (!tiles) { // vigas metálicas aparentes
+        const beams = [];
+        for (let bx = r.x0 + 1.5; bx < r.x1 + 0.5; bx += 2.5) {
+          const web = new THREE.BoxGeometry(0.06, 0.28, d); web.translate(bx, WALL_H - 0.14, r.z0 + d / 2);
+          const fl = new THREE.BoxGeometry(0.2, 0.03, d); fl.translate(bx, WALL_H - 0.28, r.z0 + d / 2);
+          beams.push(web, fl);
+        }
+        const bm = new THREE.Mesh(mergeGeometries(beams), mats.metalDark); bm.castShadow = true; this.ceilingGroup.add(bm);
+      }
+    }
     const roofM = new THREE.Mesh(new THREE.BoxGeometry(34.4, 0.25, 22.4), mats.roof);
     roofM.position.set(22, WALL_H + 0.14, 14); roofM.castShadow = true;
     this.ceilingGroup.add(ceil, roofM);
@@ -370,14 +447,27 @@ export class GameMap {
       g.rotateY(ang);
       g.translate(x + 0.5 + fx * 0.5, h / 2, z + 0.5 + fz * 0.5);
       worldUV(g, 3.2, true);
-      (interiorSide(x + fx, z + fz) ? dry : brick).push(g);
+      if (interiorSide(x + fx, z + fz)) {
+        const fin = FINISH[this.roomAt(x + fx + 0.5, z + fz + 0.5)];
+        dry.push(paintGeo(g, fin ? fin.paint : 0xc8c4bc));
+        if (fin && this.trim) this.addTrim(this.trim, x, z, fx, fz, fin);
+      } else brick.push(g);
     }
     const top = new THREE.PlaneGeometry(1, 1); top.rotateX(-Math.PI / 2); top.translate(x + 0.5, h, z + 0.5); worldUV(top, 3.2);
     brick.push(top);
   }
+  // acumula geometrias de acabamento por material
+  addTrim(out, x, z, fx, fz, fin) {
+    const push = (k, g) => (out[k] || (out[k] = [])).push(g);
+    if (fin.skirt === 'wood') push('skirting', trimGeo(x, z, fx, fz, 0, 0.1, 0.02));
+    else push('curb', trimGeo(x, z, fx, fz, 0, 0.14, 0.04, 2));
+    if (fin.rail) push('skirting', trimGeo(x, z, fx, fz, 0.95, 0.05, 0.025));
+    if (fin.wainscot) { push('wainscot', trimGeo(x, z, fx, fz, 0.1, 0.9, 0.018, 1.2)); push('skirting', trimGeo(x, z, fx, fz, 1.0, 0.06, 0.035)); }
+    if (fin.tiles) push('walltile', trimGeo(x, z, fx, fz, 0.1, 1.3, 0.012, 1.0));
+  }
   makeSoft(x, z, interiorSide, mats) {
     // parede macia: miolo de drywall com faces por lado
-    const geos = [[], []];
+    const geos = [[], []], trim = {};
     const faces = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     for (const [fx, fz] of faces) {
       const nt = this.get(x + fx, z + fz);
@@ -386,10 +476,13 @@ export class GameMap {
       g.rotateY(Math.atan2(fx, fz));
       g.translate(x + 0.5 + fx * 0.5, WALL_H / 2, z + 0.5 + fz * 0.5);
       worldUV(g, 3.2, true);
-      geos[interiorSide(x + fx, z + fz) ? 0 : 1].push(g);
+      const inside = interiorSide(x + fx, z + fz);
+      const fin = inside ? FINISH[this.roomAt(x + fx + 0.5, z + fz + 0.5)] : null;
+      geos[inside ? 0 : 1].push(paintGeo(g, fin ? fin.paint : inside ? 0xc8c4bc : 0xffffff, inside ? 0.72 : 1));
+      if (fin) this.addTrim(trim, x, z, fx, fz, fin);
     }
     const top = new THREE.PlaneGeometry(1, 1); top.rotateX(-Math.PI / 2); top.translate(x + 0.5, WALL_H, z + 0.5); worldUV(top, 3.2);
-    geos[1].push(top);
+    geos[1].push(paintGeo(top, 0xffffff, 1));
     const all = [];
     const groups = [];
     let start = 0;
@@ -403,9 +496,13 @@ export class GameMap {
     const geo = mergeGeometries(all);
     geo.clearGroups();
     for (const [s, c, k] of groups) geo.addGroup(s, c, k);
-    this.softMats = [mats.drywall, mats.brick];
+    this.softMats = [mats.paint, mats.brick];
     const m = new THREE.Mesh(geo, this.softMats);
     m.castShadow = m.receiveShadow = true;
+    for (const [k, list] of Object.entries(trim)) {
+      const tm = new THREE.Mesh(mergeGeometries(list), mats[k]);
+      tm.receiveShadow = true; m.add(tm);
+    }
     this.group.add(m);
     this.meshes.set(this.idx(x, z), m);
   }

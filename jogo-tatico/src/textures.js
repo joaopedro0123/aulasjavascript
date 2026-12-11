@@ -420,3 +420,54 @@ export function camoTexture(pattern, cols, seed = 1) {
   camoCache.set(key, out);
   return out;
 }
+
+// Fitas MOLLE/PALS (colete): albedo em tons de cinza multiplicado pela cor do colete + relevo
+let webbingCache = null;
+export function webbingTexture() {
+  if (webbingCache) return webbingCache;
+  const size = 128;
+  const c = canvas(size), ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const h = new Float32Array(size * size);
+  const r = rng(4242);
+  const n = makeNoise(size, 91, 4, 6);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const row = y % 32; // tiras de 1" a cada 1,5"
+      const strap = row >= 4 && row < 18;
+      const tack = strap && (x % 32 < 3); // costura de travamento
+      const edge = strap && (row === 4 || row === 17);
+      let v = strap ? 0.92 : 0.78;
+      if (edge) v = 0.6;
+      if (tack) v = 0.68;
+      if (strap && (x + row) % 2 === 0) v -= 0.04; // trama
+      v += (n[i] - 0.5) * 0.18 + (r() - 0.5) * 0.05;
+      const g = Math.max(0, Math.min(255, v * 255));
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = g; img.data[i * 4 + 3] = 255;
+      h[i] = (strap ? 0.8 : 0.2) - (edge ? 0.3 : 0) - (tack ? 0.2 : 0) + n[i] * 0.15;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  webbingCache = { map: toTex(c, true, 1), normalMap: toTex(heightToNormal(h, size, 3), false, 1) };
+  return webbingCache;
+}
+
+// Placas de forro de teto (escritório/recepção)
+export function ceilingTileTexture() {
+  const size = 256;
+  const c = canvas(size), ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const h = new Float32Array(size * size);
+  const n = makeNoise(size, 17, 5, 16), r = rng(5);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = y * size + x;
+    const grid = x % 128 < 3 || y % 128 < 3;
+    const pore = r() < 0.06 ? -18 : 0;
+    const v = grid ? 120 : 200 + (n[i] - 0.5) * 22 + pore;
+    img.data[i * 4] = v; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v * 0.97; img.data[i * 4 + 3] = 255;
+    h[i] = grid ? 0 : 0.6 + n[i] * 0.2 + pore / 60;
+  }
+  ctx.putImageData(img, 0, 0);
+  return { map: toTex(c), normalMap: toTex(heightToNormal(h, size, 2.5), false) };
+}

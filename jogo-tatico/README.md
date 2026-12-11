@@ -60,8 +60,45 @@ npm run dev     # recompila automaticamente ao salvar
 Cada operador tem visual próprio: camuflagem real gerada proceduralmente e equipamento exclusivo nas costas e na cintura. Os padrões de camuflagem são multicam, woodland, tigre, digital, urbano, flecktarn, ártico e liso. Também variam:
 
 - o equipamento da cabeça: chapéu boonie, capacete com escudo facial, boné com headset, capuz com visor térmico, shemagh, NVG quádruplo, gorro, máscara de gás e máscara balística;
-- o colete;
+- o colete (placas com fitas MOLLE, chest rig, colete pesado com ombreiras, colete de médica), com porta-carregadores, rádio, cinto de combate, coldre de perna, joelheiras, botas com sola e luvas com protetor de dedos;
 - o porte físico.
+
+Os soldados têm articulações no quadril, joelho e tornozelo e uma animação de marcha procedural: o pé fica no chão durante o apoio e o joelho dobra no balanço. A passada segue a direção real do movimento, então eles andam de lado e de costas. Na corrida há fase de voo e inclinação do tronco; também existem o andar agachado, o ajoelhar parado, passinhos ao girar no lugar e respiração em repouso. A cabeça fica estabilizada enquanto o corpo balança.
+
+## Mapa
+
+Cada cômodo tem acabamento próprio: tinta com sujeira perto do chão, rodapé, lambri na recepção, azulejo na cozinha, forro de placas no escritório e vigas metálicas aparentes na garagem e no depósito. As passagens têm batentes e vergas. Os móveis são modelados em detalhe e servem de cobertura:
+
+- carro com placa;
+- viatura com giroflex;
+- racks de servidor;
+- estantes industriais;
+- bancada com pegboard e armário de ferramentas;
+- arquivos de aço;
+- geladeira, fogão, pia e armários;
+- mesa de jantar;
+- vasos de planta;
+- paletes;
+- condensadoras de ar;
+- sacos de areia;
+- gerador.
+
+Também há detalhes que não bloqueiam a passagem:
+
+- dentro do prédio:
+  - quadros, relógios e arandelas;
+  - câmeras de segurança e letreiro na recepção;
+  - colchão e tripé com câmera no cativeiro;
+  - manchas de óleo e talha de corrente na garagem;
+  - papéis espalhados pelo chão;
+- fachada e telhado:
+  - rodapé de concreto e peitoris na fachada;
+  - calhas e fiação até os postes;
+  - caixa d'água e antena no telhado;
+- na rua:
+  - fita de isolamento da polícia, cones, sacos de lixo, bueiros e faixas.
+
+O que é pendurado em parede destrutível cai junto com ela. Peças estáticas são agrupadas por material (`src/merge.js`) para manter a taxa de quadros.
 
 | Ataque | Função | Habilidade | Arma |
 |---|---|---|---|
@@ -90,7 +127,10 @@ G granada · V coronhada · X resgatar refém · H torniquete · L lanterna · T
 - `src/map.js` — mapa em grade, colisão, linha de visão (DDA 3D), A* e geometria
 - `src/world.js` — cenário, luzes, chuva, relâmpagos, céu e pós-processamento
 - `src/game.js` — rodadas, jogador, IA dos bots, balística, habilidades, Modo Comando e HUD
-- `src/models.js` — armas, operadores e refém modelados proceduralmente
+- `src/models.js` — armas, operadores e refém modelados proceduralmente, e a animação de marcha
+- `src/props.js` — móveis e veículos do mapa
+- `src/decor.js` — detalhes de parede, chão, fachada, telhado e rua
+- `src/merge.js` — agrupamento de malhas estáticas por material
 - `src/effects.js` — partículas, decalques, traçantes, cápsulas e destroços
 - `src/audio.js` — sons sintetizados com Web Audio
 - `src/textures.js` — texturas procedurais com mapas de normal e camuflagens
